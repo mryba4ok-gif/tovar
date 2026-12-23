@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Учет товаров</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f4f5f7; color: #1c1e21; }
+    .container { max-width: 500px; margin: 0 auto; }
+    
+    /* Форма добавления */
+    .form-box { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .inputs-row { display: flex; gap: 10px; }
+    input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; outline: none; }
+    input:focus { border-color: #007bff; }
+    #nameInput { flex: 2; min-width: 0; }
+    #qtyInput { flex: 1; min-width: 0; }
+    button { padding: 12px; background: #007bff; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
+    button:disabled { background: #99c5ff; cursor: not-allowed; }
+
+    /* Список карточек */
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .card { background: #fff; padding: 14px 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .card-name { font-size: 16px; word-break: break-word; }
+    .card-qty { background: #e7f1ff; color: #0056b3; font-weight: 700; padding: 6px 12px; border-radius: 20px; font-size: 15px; white-space: nowrap; }
+    .status { text-align: center; color: #666; padding: 20px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="form-box">
+    <div class="inputs-row">
+      <input type="text" id="nameInput" placeholder="Наименование">
+      <input type="number" id="qtyInput" placeholder="Кол-во">
+    </div>
+    <button id="addBtn" onclick="addItem()">Добавить</button>
+  </div>
+
+  <div id="list" class="list">
+    <div class="status">Загрузка...</div>
+  </div>
+</div>
+
+<script>
+  // Ваша рабочая ссылка уже вписана:
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxG_1XgcgXaCgLYDhI3CL-00hzgxy-IMLZ-NAptXCwwoi82shqm5o5PA2Wqt8pEGtgxRw/exec';
+
+  // Загрузка списка при открытии
+  async function loadItems() {
+    const listEl = document.getElementById('list');
+    try {
+      const response = await fetch(API_URL);
+      const data = await response.json();
+      
+      if (data.length === 0) {
+        listEl.innerHTML = '<div class="status">Список пока пуст</div>';
+        return;
+      }
+
+      // Берем row.id как Наименование (слева) и row.item как Кол-во (справа)
+      listEl.innerHTML = data.map(row => `
+        <div class="card">
+          <div class="card-name">${row.id !== "" ? row.id : "Без названия"}</div>
+          <div class="card-qty">${row.item !== "" ? row.item : 0}</div>
+        </div>
+      `).join('');
+    } catch (error) {
+      listEl.innerHTML = '<div class="status">Ошибка загрузки данных</div>';
+    }
+  }
+
+  // Добавление новой строки
+  async function addItem() {
+    const nameInput = document.getElementById('nameInput');
+    const qtyInput = document.getElementById('qtyInput');
+    const btn = document.getElementById('addBtn');
+
+    const nameVal = nameInput.value.trim();
+    const qtyVal = qtyInput.value.trim();
+
+    if (!nameVal || !qtyVal) {
+      alert('Заполните оба поля!');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = 'Сохранение...';
+
+    try {
+      // Отправляем поля id (наименование) и item (кол-во), как ждет ваш скрипт
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ id: nameVal, item: Number(qtyVal) })
+      });
+
+      // Очищаем поля
+      nameInput.value = '';
+      qtyInput.value = '';
+
+      // Ждем 1.5 секунды и перезагружаем страницу
+      setTimeout(() => {
+        location.reload();
+      }, 1500);
+
+    } catch (error) {
+      alert('Ошибка при отправке');
+      btn.disabled = false;
+      btn.innerText = 'Добавить';
+    }
+  }
+
+  // Запуск при открытии страницы
+  loadItems();
+</script>
+
+</body>
+</html>
