@@ -6,50 +6,39 @@
   <title>Облік товарів</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 16px 16px 90px 16px; background: #f4f5f7; color: #1c1e21; }
+    body { margin: 0; padding: 16px 16px 90px; background: #f4f5f7; color: #1c1e21; }
     .container { max-width: 500px; margin: 0 auto; }
-    
-    /* Форма додавання */
-    .form-box { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .form-box { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.06); margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
     .inputs-row { display: flex; gap: 10px; }
     input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; outline: none; }
     input:focus { border-color: #007bff; }
     #nameInput { flex: 2; min-width: 0; }
     #qtyInput { flex: 1; min-width: 0; }
     button.add-btn { padding: 12px; background: #007bff; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
-    button.add-btn:disabled { background: #99c5ff; cursor: not-allowed; }
-
-    /* Список карток */
+    button.add-btn:disabled { background: #99c5ff; }
     .list { display: flex; flex-direction: column; gap: 10px; }
-    .card { background: #fff; padding: 14px 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .card { background: #fff; padding: 14px 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.05); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .card-name { font-size: 16px; word-break: break-word; flex: 1; }
     .card-right { display: flex; align-items: center; gap: 10px; }
     .card-qty { background: #e7f1ff; color: #0056b3; font-weight: 700; padding: 6px 12px; border-radius: 20px; font-size: 15px; white-space: nowrap; }
-    
-    /* Кнопка видалення */
-    .del-btn { background: #ffe5e5; color: #d93025; border: none; width: 32px; height: 32px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .del-btn:active { background: #ffcccc; }
+    .del-btn { background: #ffe5e5; color: #d93025; border: none; width: 32px; height: 32px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
     .status { text-align: center; color: #666; padding: 20px; }
-
-    /* Нижня панель (Закінчити введення / Всього) */
-    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 12px 16px; box-shadow: 0 -2px 10px rgba(0,0,0,0.08); z-index: 100; }
+    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 12px 16px; box-shadow: 0 -2px 10px rgba(0,0,0,.08); z-index: 100; }
     .bottom-inner { max-width: 500px; margin: 0 auto; }
-    
     .finish-btn { width: 100%; padding: 14px; background: #28a745; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; }
-    .finish-btn:active { background: #218838; }
-
-    .total-box { display: flex; justify-content: space-between; align-items: center; }
-    .total-text { font-size: 18px; font-weight: 700; color: #1c1e21; }
-    .total-sum { background: #28a745; color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 17px; font-weight: 700; margin-left: 8px; }
-    .edit-btn { background: #f0f2f5; color: #555; border: none; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
-
+    .total-box { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .total-info { display: flex; align-items: center; }
+    .total-text { font-size: 17px; font-weight: 700; user-select: none; -webkit-user-select: none; cursor: pointer; padding: 6px 0; }
+    .total-sum { background: #28a745; color: #fff; padding: 5px 12px; border-radius: 20px; font-size: 16px; font-weight: 700; margin-left: 6px; }
+    .action-btns { display: flex; align-items: center; gap: 8px; }
+    .edit-btn { background: #f0f2f5; color: #444; border: none; padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .send-btn { background: #007bff; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .sent-badge { color: #28a745; font-weight: 700; font-size: 15px; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
-
 <div class="container">
-  <!-- Форма додавання -->
   <div id="formBox" class="form-box">
     <div class="inputs-row">
       <input type="text" id="nameInput" placeholder="Найменування">
@@ -57,175 +46,119 @@
     </div>
     <button id="addBtn" class="add-btn" onclick="addItem()">Додати</button>
   </div>
-
-  <!-- Список товарів -->
-  <div id="list" class="list">
-    <div class="status">Завантаження...</div>
-  </div>
+  <div id="list" class="list"><div class="status">Завантаження...</div></div>
 </div>
 
-<!-- Фіксована нижня панель -->
 <div class="bottom-bar">
   <div class="bottom-inner">
     <button id="finishBtn" class="finish-btn" onclick="finishInput()">Закінчити введення</button>
-    
     <div id="totalBox" class="total-box hidden">
-      <div>
-        <span class="total-text">Всього:</span>
+      <div class="total-info">
+        <span class="total-text" onclick="handleSecretUnlock()">Всього:</span>
         <span id="totalSum" class="total-sum">0</span>
       </div>
-      <button class="edit-btn" onclick="resumeInput()">Змінити</button>
+      <div id="actionBtns" class="action-btns">
+        <button class="edit-btn" onclick="resumeInput()">Змінити</button>
+        <button class="send-btn" onclick="submitFinal()">Відправити</button>
+      </div>
+      <div id="sentBadge" class="sent-badge hidden">✓ Відправлено</div>
     </div>
   </div>
 </div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbxG_1XgcgXaCgLYDhI3CL-00hzgxy-IMLZ-NAptXCwwoi82shqm5o5PA2Wqt8pEGtgxRw/exec';
+  const SCRIPT_ID = 'AKfycbxG_1XgcgXaCgLYDhI3CL-00hzgxy-IMLZ-NAptXCwwoi82shqm5o5PA2Wqt8pEGtgxRw';
+  const API_URL = ['https://script.google.com', 'macros', 's', SCRIPT_ID, 'exec'].join('/');
   
   let currentItems = [];
   let isFinished = localStorage.getItem('inputFinished') === 'true';
+  let isSent = localStorage.getItem('inputSent') === 'true';
+  let secretClicks = 0, secretTimer = null;
 
-  function updateUIState() {
-    const formBox = document.getElementById('formBox');
-    const finishBtn = document.getElementById('finishBtn');
-    const totalBox = document.getElementById('totalBox');
-    const delButtons = document.querySelectorAll('.del-btn');
-
-    if (isFinished) {
-      formBox.classList.add('hidden');
-      finishBtn.classList.add('hidden');
-      totalBox.classList.remove('hidden');
-      delButtons.forEach(btn => btn.classList.add('hidden'));
-      calculateTotal();
-    } else {
-      formBox.classList.remove('hidden');
-      finishBtn.classList.remove('hidden');
-      totalBox.classList.add('hidden');
-      delButtons.forEach(btn => btn.classList.remove('hidden'));
+  function handleSecretUnlock() {
+    if (!isSent) return;
+    secretClicks++;
+    if (secretClicks === 1) secretTimer = setTimeout(() => { secretClicks = 0; }, 10000);
+    if (secretClicks >= 10) {
+      clearTimeout(secretTimer);
+      secretClicks = 0;
+      isSent = false;
+      isFinished = false;
+      localStorage.setItem('inputSent', 'false');
+      localStorage.setItem('inputFinished', 'false');
+      updateUIState();
+      alert('Редагування розблоковано!');
     }
   }
 
-  function calculateTotal() {
-    const sum = currentItems.reduce((acc, row) => {
-      const val = Number(row.item);
-      return acc + (isNaN(val) ? 0 : val);
-    }, 0);
-    document.getElementById('totalSum').innerText = sum;
+  function updateUIState() {
+    const showForm = !isFinished && !isSent;
+    document.getElementById('formBox').classList.toggle('hidden', !showForm);
+    document.getElementById('finishBtn').classList.toggle('hidden', !showForm);
+    document.getElementById('totalBox').classList.toggle('hidden', showForm);
+    document.getElementById('actionBtns').classList.toggle('hidden', isSent);
+    document.getElementById('sentBadge').classList.toggle('hidden', !isSent);
+    document.querySelectorAll('.del-btn').forEach(b => b.classList.toggle('hidden', !showForm));
+    if (!showForm) {
+      const sum = currentItems.reduce((acc, r) => acc + (Number(r.item) || 0), 0);
+      document.getElementById('totalSum').innerText = sum;
+    }
   }
 
-  function finishInput() {
-    isFinished = true;
-    localStorage.setItem('inputFinished', 'true');
-    updateUIState();
-  }
-
-  function resumeInput() {
-    isFinished = false;
-    localStorage.setItem('inputFinished', 'false');
+  function finishInput() { isFinished = true; localStorage.setItem('inputFinished', 'true'); updateUIState(); }
+  function resumeInput() { if (!isSent) { isFinished = false; localStorage.setItem('inputFinished', 'false'); updateUIState(); } }
+  function submitFinal() {
+    if (!confirm('Відправити список? Після цього редагування буде повністю закрито.')) return;
+    isSent = true;
+    localStorage.setItem('inputSent', 'true');
     updateUIState();
   }
 
   async function loadItems() {
     const listEl = document.getElementById('list');
     try {
-      const response = await fetch(API_URL);
-      const data = await response.json();
-      currentItems = data;
-      
-      if (data.length === 0) {
-        listEl.innerHTML = '<div class="status">Список поки порожній</div>';
-        updateUIState();
-        return;
-      }
-
-      listEl.innerHTML = data.map((row, index) => {
-        const safeName = String(row.id || '').replace(/"/g, '&quot;');
-        const rowNumber = row.row || (index + 2);
-        return `
-          <div class="card">
-            <div class="card-name">${row.id !== "" ? row.id : "Без назви"}</div>
-            <div class="card-right">
-              <div class="card-qty">${row.item !== "" ? row.item : 0}</div>
-              <button class="del-btn ${isFinished ? 'hidden' : ''}" data-row="${rowNumber}" data-name="${safeName}" onclick="deleteItem(this)">✕</button>
-            </div>
+      const res = await fetch(API_URL);
+      currentItems = await res.json();
+      if (!currentItems.length) { listEl.innerHTML = '<div class="status">Список поки порожній</div>'; updateUIState(); return; }
+      const hideDel = (isFinished || isSent) ? 'hidden' : '';
+      listEl.innerHTML = currentItems.map((row, idx) => `
+        <div class="card">
+          <div class="card-name">${row.id !== "" ? row.id : "Без назви"}</div>
+          <div class="card-right">
+            <div class="card-qty">${row.item !== "" ? row.item : 0}</div>
+            <button class="del-btn ${hideDel}" data-row="${row.row || idx + 2}" data-name="${String(row.id || '').replace(/"/g, '&quot;')}" onclick="deleteItem(this)">✕</button>
           </div>
-        `;
-      }).join('');
-
+        </div>`).join('');
       updateUIState();
-    } catch (error) {
-      listEl.innerHTML = '<div class="status">Помилка завантаження даних</div>';
-    }
+    } catch (e) { listEl.innerHTML = '<div class="status">Помилка завантаження даних</div>'; }
   }
 
   async function addItem() {
-    const nameInput = document.getElementById('nameInput');
-    const qtyInput = document.getElementById('qtyInput');
-    const btn = document.getElementById('addBtn');
-
-    const nameVal = nameInput.value.trim();
-    const qtyVal = qtyInput.value.trim();
-
-    if (!nameVal || !qtyVal) {
-      alert('Заповніть обидва поля!');
-      return;
-    }
-
-    btn.disabled = true;
-    btn.innerText = 'Збереження...';
-
+    if (isSent) return;
+    const nameInput = document.getElementById('nameInput'), qtyInput = document.getElementById('qtyInput'), btn = document.getElementById('addBtn');
+    const nameVal = nameInput.value.trim(), qtyVal = qtyInput.value.trim();
+    if (!nameVal || !qtyVal) return alert('Заповніть обидва поля!');
+    btn.disabled = true; btn.innerText = 'Збереження...';
     try {
-      await fetch(API_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ id: nameVal, item: Number(qtyVal) })
-      });
-
-      nameInput.value = '';
-      qtyInput.value = '';
-
-      setTimeout(() => {
-        location.reload();
-      }, 1500);
-
-    } catch (error) {
-      alert('Помилка під час відправки');
-      btn.disabled = false;
-      btn.innerText = 'Додати';
-    }
+      await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ id: nameVal, item: Number(qtyVal) }) });
+      nameInput.value = ''; qtyInput.value = '';
+      setTimeout(() => location.reload(), 1500);
+    } catch (e) { alert('Помилка під час відправки'); btn.disabled = false; btn.innerText = 'Додати'; }
   }
 
   async function deleteItem(btn) {
-    const rowNum = btn.getAttribute('data-row');
-    const itemName = btn.getAttribute('data-name');
+    if (isSent) return;
+    const rowNum = btn.getAttribute('data-row'), itemName = btn.getAttribute('data-name');
     if (!confirm(`Видалити «${itemName}»?`)) return;
-
-    const card = btn.closest('.card');
-    card.style.opacity = '0.4';
-    btn.disabled = true;
-
+    btn.closest('.card').style.opacity = '0.4'; btn.disabled = true;
     try {
-      await fetch(API_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'delete', row: Number(rowNum), id: itemName })
-      });
-
-      setTimeout(() => {
-        location.reload();
-      }, 1500);
-    } catch (error) {
-      alert('Помилка під час видалення');
-      card.style.opacity = '1';
-      btn.disabled = false;
-    }
+      await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'delete', row: Number(rowNum), id: itemName }) });
+      setTimeout(() => location.reload(), 1500);
+    } catch (e) { alert('Помилка під час видалення'); btn.closest('.card').style.opacity = '1'; btn.disabled = false; }
   }
 
   updateUIState();
   loadItems();
 </script>
-
 </body>
 </html>
