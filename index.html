@@ -1,161 +1,45 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Облік</title>
-<style>
-*{box-sizing:border-box;font-family:sans-serif}
-body{margin:0;padding:12px 12px 85px;background:#f4f5f7;color:#1c1e21}
-.box{max-width:500px;margin:0 auto}
-.f{background:#fff;padding:12px;border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,.06);margin-bottom:16px;display:flex;flex-direction:column;gap:8px}
-.f.ed{box-shadow:0 0 0 2px #ff9800}
-.r{display:flex;gap:8px}
-input{padding:10px;border:1px solid #ddd;border-radius:8px;font-size:15px;width:100%}
-#wIn{flex:1.4}#qIn{flex:1}
-.fb{display:flex;gap:8px}
-button{border:none;border-radius:8px;font-weight:600;cursor:pointer}
-.btn{flex:1;padding:12px;background:#007bff;color:#fff;font-size:16px}
-.btn.sv{background:#ff9800}
-.btn:disabled{opacity:.6}
-.cbtn{padding:12px;background:#eee;color:#555}
-.list{display:flex;flex-direction:column;gap:8px}
-.card{background:#fff;padding:12px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.05);display:flex;justify-content:space-between;align-items:center;gap:8px;user-select:none;-webkit-user-select:none}
-.card.sel{outline:2px solid #ff9800;background:#fffbf2}
-.cl{display:flex;gap:8px;flex:1;min-width:0}
-.num{font-weight:700;color:#666}
-.inf{display:flex;flex-direction:column;gap:2px;min-width:0}
-.nm{font-size:16px;word-break:break-word;font-weight:500}
-.wt{font-size:13px;color:#666}
-.cr{display:flex;align-items:center;gap:8px}
-.qty{background:#e7f1ff;color:#0056b3;font-weight:700;padding:5px 10px;border-radius:16px}
-.del{background:#ffe5e5;color:#d93025;width:30px;height:30px;font-weight:700}
-.st{text-align:center;color:#666;padding:20px}
-.bar{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:10px 12px;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
-.bi{max-width:500px;margin:0 auto}
-.fin{width:100%;padding:12px;background:#28a745;color:#fff;font-size:16px}
-.tb{display:flex;justify-content:space-between;align-items:center}
-.tt{font-size:17px;font-weight:700;user-select:none;cursor:pointer}
-.ts{background:#28a745;color:#fff;padding:3px 9px;border-radius:14px;margin-left:5px}
-.tw{font-size:12px;color:#555;font-weight:600;margin-top:2px}
-.ab{display:flex;gap:6px}
-.eb{background:#eee;color:#444;padding:9px 11px}
-.sb{background:#007bff;color:#fff;padding:9px 12px}
-.ok{color:#28a745;font-weight:700}
-.hid{display:none!important}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Облік товарів</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
 <div class="box">
-<div id="fBox" class="f">
-<input id="nIn" placeholder="Найменування">
-<div class="r">
-<input type="number" id="wIn" step="any" min="0" inputmode="decimal" placeholder="Вага 1-ї поз.">
-<input type="number" id="qIn" min="1" inputmode="numeric" placeholder="Кількість">
+  <div id="fBox" class="f">
+    <input id="nIn" placeholder="Найменування">
+    <div class="r">
+      <input type="number" id="wIn" step="any" min="0" inputmode="decimal" placeholder="Вага 1-ї поз.">
+      <input type="number" id="qIn" min="1" inputmode="numeric" placeholder="Кількість">
+    </div>
+    <div class="fb">
+      <button id="aBtn" class="btn" onclick="save()">Додати</button>
+      <button id="cBtn" class="cbtn hid" onclick="cancelEd()">Скасувати</button>
+    </div>
+  </div>
+  <div id="list" class="list"><div class="st">Завантаження...</div></div>
 </div>
-<div class="fb">
-<button id="aBtn" class="btn" onclick="save()">Додати</button>
-<button id="cBtn" class="cbtn hid" onclick="cancelEd()">Скасувати</button>
+
+<div class="bar">
+  <div class="bi">
+    <button id="finBtn" class="fin" onclick="fin()">Закінчити введення</button>
+    <div id="tBox" class="tb hid">
+      <div>
+        <div><span class="tt" onclick="unlock()">Всього:</span><span id="tSum" class="ts">0</span></div>
+        <div id="tWt" class="tw"></div>
+      </div>
+      <div id="aBtns" class="ab">
+        <button class="eb" onclick="res()">Змінити</button>
+        <button class="sb" onclick="snd()">Відправити</button>
+      </div>
+      <div id="sBdg" class="ok hid">✓ Відправлено</div>
+    </div>
+  </div>
 </div>
-</div>
-<div id="list" class="list"><div class="st">Завантаження...</div></div>
-</div>
-<div class="bar"><div class="bi">
-<button id="finBtn" class="fin" onclick="fin()">Закінчити введення</button>
-<div id="tBox" class="tb hid">
-<div>
-<div><span class="tt" onclick="unlock()">Всього:</span><span id="tSum" class="ts">0</span></div>
-<div id="tWt" class="tw"></div>
-</div>
-<div id="aBtns" class="ab">
-<button class="eb" onclick="res()">Змінити</button>
-<button class="sb" onclick="snd()">Відправити</button>
-</div>
-<div id="sBdg" class="ok hid">✓ Відправлено</div>
-</div>
-</div></div>
-<script>
 
-const URL='https://script.google.com/macros/s/AKfycbwo2whdUG5SCBDaKBjIoT51v5ZZZplBMWIE2mw-F74Sg4lTuFBD_CAn6fBoPi5KvZB6gQ/exec';
-
-let items=[],eRow=null,pT=null,clk=0,cT=null;
-let isF=localStorage.getItem('inF')==='true',isS=localStorage.getItem('inS')==='true';
-const $=id=>document.getElementById(id);
-
-function unlock(){
-if(!isS)return;clk++;
-if(clk===1)cT=setTimeout(()=>clk=0,10000);
-if(clk>=10){clearTimeout(cT);clk=0;isS=false;isF=false;localStorage.setItem('inS','false');localStorage.setItem('inF','false');ui();alert('Розблоковано!');}
-}
-
-function ui(){
-const s=!isF&&!isS;
-if(!s&&eRow)cancelEd();
-$('fBox').classList.toggle('hid',!s);$('finBtn').classList.toggle('hid',!s);
-$('tBox').classList.toggle('hid',s);$('aBtns').classList.toggle('hid',isS);
-$('sBdg').classList.toggle('hid',!isS);
-document.querySelectorAll('.del').forEach(b=>b.classList.toggle('hid',!s));
-if(!s){
-let q=0,w=0;items.forEach(r=>{const n=Number(r.item)||0;q+=n;w+=(Number(r.weight)||0)*n;});
-$('tSum').innerText=q;$('tWt').innerText=w>0?'Вага: ~'+(Math.round(w*100)/100)+' кг':'';
-}
-}
-
-function fin(){isF=true;localStorage.setItem('inF','true');ui();}
-function res(){if(!isS){isF=false;localStorage.setItem('inF','false');ui();}}
-function snd(){if(confirm('Відправити? Редагування закриється.')){isS=true;localStorage.setItem('inS','true');ui();}}
-
-function sP(i,el){if(isF||isS)return;clearTimeout(pT);pT=setTimeout(()=>{if(navigator.vibrate)navigator.vibrate(40);sel(i,el);},1000);}
-function cP(){clearTimeout(pT);}
-
-function sel(i,el){
-const r=items[i];if(!r)return;eRow=r.row||(i+2);
-$('nIn').value=r.id||'';$('wIn').value=r.weight||'';$('qIn').value=r.item||'';
-document.querySelectorAll('.card').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');
-$('fBox').classList.add('ed');$('aBtn').innerText='Зберегти зміни';$('aBtn').classList.add('sv');
-$('cBtn').classList.remove('hid');window.scrollTo({top:0,behavior:'smooth'});
-}
-
-function cancelEd(){
-eRow=null;$('nIn').value='';$('wIn').value='';$('qIn').value='';
-document.querySelectorAll('.card').forEach(c=>c.classList.remove('sel'));
-$('fBox').classList.remove('ed');$('aBtn').innerText='Додати';$('aBtn').classList.remove('sv');
-$('cBtn').classList.add('hid');
-}
-
-async function load(){
-try{
-const r=await fetch(URL);items=await r.json();
-if(!items.length){$('list').innerHTML='<div class="st">Порожньо</div>';ui();return;}
-const h=(isF||isS)?'hid':'';
-$('list').innerHTML=items.map((r,i)=>{
-const n=r.num||(i+1),w=Number(r.weight)>0?'<div class="wt">Вага: '+r.weight+' кг</div>':'',nm=String(r.id||'Без назви');
-return '<div class="card" onmousedown="sP('+i+',this)" onmouseup="cP()" onmouseleave="cP()" ontouchstart="sP('+i+',this)" ontouchend="cP()" ontouchmove="cP()"><div class="cl"><div class="num">'+n+'.</div><div class="inf"><div class="nm">'+nm+'</div>'+w+'</div></div><div class="cr"><div class="qty">'+(r.item||0)+'</div><button class="del '+h+'" onclick="del('+(r.row||i+2)+',\''+nm.replace(/'/g,"\\'")+'\')">✕</button></div></div>';
-}).join('');ui();
-}catch(e){$('list').innerHTML='<div class="st">Помилка завантаження</div>';}
-}
-
-async function save(){
-if(isS||isF)return;
-const n=$('nIn').value.trim(),w=$('wIn').value.trim(),q=$('qIn').value.trim(),b=$('aBtn');
-if(!n||!q)return alert('Заповніть поля!');
-b.disabled=true;b.innerText='Збереження...';
-const d=eRow?{action:'edit',row:Number(eRow),id:n,weight:w!==''?Number(w):'',item:Number(q)}:{id:n,weight:w!==''?Number(w):'',item:Number(q)};
-try{
-await fetch(URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});
-cancelEd();setTimeout(()=>location.reload(),1500);
-}catch(e){alert('Помилка');b.disabled=false;b.innerText=eRow?'Зберегти зміни':'Додати';}
-}
-
-async function del(row,nm){
-if(isS||!confirm('Видалити «'+nm+'»?'))return;
-try{
-await fetch(URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'delete',row:Number(row),id:nm})});
-setTimeout(()=>location.reload(),1500);
-}catch(e){alert('Помилка');}
-}
-
-ui();load();
-</script>
+<script src="app.js"></script>
 </body>
 </html>
