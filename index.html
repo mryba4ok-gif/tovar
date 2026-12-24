@@ -1,61 +1,70 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Облік товарів</title>
-  <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 16px 16px 90px; background: #f4f5f7; color: #1c1e21; }
-    .container { max-width: 500px; margin: 0 auto; }
-    .form-box { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.06); margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
-    .inputs-row { display: flex; gap: 10px; }
-    input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; outline: none; }
-    input:focus { border-color: #007bff; }
-    #nameInput { flex: 2; min-width: 0; }
-    #qtyInput { flex: 1; min-width: 0; }
-    button.add-btn { padding: 12px; background: #007bff; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
-    button.add-btn:disabled { background: #99c5ff; }
-    .list { display: flex; flex-direction: column; gap: 10px; }
-    .card { background: #fff; padding: 14px 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.05); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .card-name { font-size: 16px; word-break: break-word; flex: 1; }
-    .card-right { display: flex; align-items: center; gap: 10px; }
-    .card-qty { background: #e7f1ff; color: #0056b3; font-weight: 700; padding: 6px 12px; border-radius: 20px; font-size: 15px; white-space: nowrap; }
-    .del-btn { background: #ffe5e5; color: #d93025; border: none; width: 32px; height: 32px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
-    .status { text-align: center; color: #666; padding: 20px; }
-    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 12px 16px; box-shadow: 0 -2px 10px rgba(0,0,0,.08); z-index: 100; }
-    .bottom-inner { max-width: 500px; margin: 0 auto; }
-    .finish-btn { width: 100%; padding: 14px; background: #28a745; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; }
-    .total-box { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .total-info { display: flex; align-items: center; }
-    .total-text { font-size: 17px; font-weight: 700; user-select: none; -webkit-user-select: none; cursor: pointer; padding: 6px 0; }
-    .total-sum { background: #28a745; color: #fff; padding: 5px 12px; border-radius: 20px; font-size: 16px; font-weight: 700; margin-left: 6px; }
-    .action-btns { display: flex; align-items: center; gap: 8px; }
-    .edit-btn { background: #f0f2f5; color: #444; border: none; padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .send-btn { background: #007bff; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .sent-badge { color: #28a745; font-weight: 700; font-size: 15px; }
-    .hidden { display: none !important; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Облік товарів</title>
+<style>
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{margin:0;padding:16px 16px 95px;background:#f4f5f7;color:#1c1e21}
+.container{max-width:500px;margin:0 auto}
+.form-box{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.06);margin-bottom:20px;display:flex;flex-direction:column;gap:10px}
+.inputs-row{display:flex;gap:8px}
+input{padding:12px;border:1px solid #ddd;border-radius:8px;font-size:15px;outline:none;width:100%}
+input:focus{border-color:#007bff}
+#weightInput{flex:1.5;min-width:0}
+#qtyInput{flex:1;min-width:0}
+button.add-btn{padding:12px;background:#007bff;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:600;cursor:pointer}
+button.add-btn:disabled{background:#99c5ff}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;padding:14px 16px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.05);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card-left{display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0}
+.card-num{font-weight:700;color:#6c757d;font-size:15px;min-width:24px;padding-top:1px}
+.card-info{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.card-name{font-size:16px;word-break:break-word;font-weight:500}
+.card-weight{font-size:13px;color:#666}
+.card-right{display:flex;align-items:center;gap:10px}
+.card-qty{background:#e7f1ff;color:#0056b3;font-weight:700;padding:6px 12px;border-radius:20px;font-size:15px;white-space:nowrap}
+.del-btn{background:#ffe5e5;color:#d93025;border:none;width:32px;height:32px;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer}
+.status{text-align:center;color:#666;padding:20px}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:12px 16px;box-shadow:0 -2px 10px rgba(0,0,0,.08);z-index:100}
+.bottom-inner{max-width:500px;margin:0 auto}
+.finish-btn{width:100%;padding:14px;background:#28a745;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer}
+.total-box{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.total-info{display:flex;flex-direction:column;gap:2px}
+.total-row{display:flex;align-items:center}
+.total-text{font-size:17px;font-weight:700;user-select:none;-webkit-user-select:none;cursor:pointer}
+.total-sum{background:#28a745;color:#fff;padding:4px 10px;border-radius:16px;font-size:15px;font-weight:700;margin-left:6px}
+.total-weight-sub{font-size:13px;color:#555;font-weight:600}
+.action-btns{display:flex;align-items:center;gap:8px}
+.edit-btn{background:#f0f2f5;color:#444;border:none;padding:10px 12px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer}
+.send-btn{background:#007bff;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer}
+.sent-badge{color:#28a745;font-weight:700;font-size:15px}
+.hidden{display:none!important}
+</style>
 </head>
 <body>
 <div class="container">
   <div id="formBox" class="form-box">
+    <input type="text" id="nameInput" placeholder="Найменування">
     <div class="inputs-row">
-      <input type="text" id="nameInput" placeholder="Найменування">
-      <input type="number" id="qtyInput" placeholder="Кіл-сть">
+      <input type="number" id="weightInput" step="any" min="0" inputmode="decimal" placeholder="Приблизна вага 1-ї позиції">
+      <input type="number" id="qtyInput" min="1" inputmode="numeric" placeholder="Кількість">
     </div>
     <button id="addBtn" class="add-btn" onclick="addItem()">Додати</button>
   </div>
   <div id="list" class="list"><div class="status">Завантаження...</div></div>
 </div>
-
 <div class="bottom-bar">
   <div class="bottom-inner">
     <button id="finishBtn" class="finish-btn" onclick="finishInput()">Закінчити введення</button>
     <div id="totalBox" class="total-box hidden">
       <div class="total-info">
-        <span class="total-text" onclick="handleSecretUnlock()">Всього:</span>
-        <span id="totalSum" class="total-sum">0</span>
+        <div class="total-row">
+          <span class="total-text" onclick="handleSecretUnlock()">Всього:</span>
+          <span id="totalSum" class="total-sum">0</span>
+        </div>
+        <div id="totalWeight" class="total-weight-sub"></div>
       </div>
       <div id="actionBtns" class="action-btns">
         <button class="edit-btn" onclick="resumeInput()">Змінити</button>
@@ -65,100 +74,91 @@
     </div>
   </div>
 </div>
-
 <script>
-  const SCRIPT_ID = 'AKfycbxG_1XgcgXaCgLYDhI3CL-00hzgxy-IMLZ-NAptXCwwoi82shqm5o5PA2Wqt8pEGtgxRw';
-  const API_URL = ['https://script.google.com', 'macros', 's', SCRIPT_ID, 'exec'].join('/');
-  
-  let currentItems = [];
-  let isFinished = localStorage.getItem('inputFinished') === 'true';
-  let isSent = localStorage.getItem('inputSent') === 'true';
-  let secretClicks = 0, secretTimer = null;
+const ID = 'AKfycbwo2whdUG5SCBDaKBjIoT51v5ZZZplBMWIE2mw-F74Sg4lTuFBD_CAn6fBoPi5KvZB6gQ';
+const API_URL = ['https:/', 'script.google.com', 'macros', 's', ID, 'exec'].join('/');
 
-  function handleSecretUnlock() {
-    if (!isSent) return;
-    secretClicks++;
-    if (secretClicks === 1) secretTimer = setTimeout(() => { secretClicks = 0; }, 10000);
-    if (secretClicks >= 10) {
-      clearTimeout(secretTimer);
-      secretClicks = 0;
-      isSent = false;
-      isFinished = false;
-      localStorage.setItem('inputSent', 'false');
-      localStorage.setItem('inputFinished', 'false');
-      updateUIState();
-      alert('Редагування розблоковано!');
-    }
+let currentItems = [];
+let isFinished = localStorage.getItem('inputFinished') === 'true';
+let isSent = localStorage.getItem('inputSent') === 'true';
+let secretClicks = 0, secretTimer = null;
+
+function handleSecretUnlock() {
+  if (!isSent) return;
+  secretClicks++;
+  if (secretClicks === 1) secretTimer = setTimeout(() => { secretClicks = 0; }, 10000);
+  if (secretClicks >= 10) {
+    clearTimeout(secretTimer); secretClicks = 0; isSent = false; isFinished = false;
+    localStorage.setItem('inputSent', 'false'); localStorage.setItem('inputFinished', 'false');
+    updateUIState(); alert('Редагування розблоковано!');
   }
+}
 
-  function updateUIState() {
-    const showForm = !isFinished && !isSent;
-    document.getElementById('formBox').classList.toggle('hidden', !showForm);
-    document.getElementById('finishBtn').classList.toggle('hidden', !showForm);
-    document.getElementById('totalBox').classList.toggle('hidden', showForm);
-    document.getElementById('actionBtns').classList.toggle('hidden', isSent);
-    document.getElementById('sentBadge').classList.toggle('hidden', !isSent);
-    document.querySelectorAll('.del-btn').forEach(b => b.classList.toggle('hidden', !showForm));
-    if (!showForm) {
-      const sum = currentItems.reduce((acc, r) => acc + (Number(r.item) || 0), 0);
-      document.getElementById('totalSum').innerText = sum;
-    }
+function updateUIState() {
+  const show = !isFinished && !isSent;
+  document.getElementById('formBox').classList.toggle('hidden', !show);
+  document.getElementById('finishBtn').classList.toggle('hidden', !show);
+  document.getElementById('totalBox').classList.toggle('hidden', show);
+  document.getElementById('actionBtns').classList.toggle('hidden', isSent);
+  document.getElementById('sentBadge').classList.toggle('hidden', !isSent);
+  document.querySelectorAll('.del-btn').forEach(b => b.classList.toggle('hidden', !show));
+  if (!show) {
+    let tQ = 0, tW = 0;
+    currentItems.forEach(r => { const q = Number(r.item) || 0; tQ += q; tW += (Number(r.weight) || 0) * q; });
+    document.getElementById('totalSum').innerText = tQ;
+    document.getElementById('totalWeight').innerText = tW > 0 ? 'Загальна вага: ~' + (Math.round(tW * 100) / 100) + ' кг' : '';
   }
+}
 
-  function finishInput() { isFinished = true; localStorage.setItem('inputFinished', 'true'); updateUIState(); }
-  function resumeInput() { if (!isSent) { isFinished = false; localStorage.setItem('inputFinished', 'false'); updateUIState(); } }
-  function submitFinal() {
-    if (!confirm('Відправити список? Після цього редагування буде повністю закрито.')) return;
-    isSent = true;
-    localStorage.setItem('inputSent', 'true');
+function finishInput() { isFinished = true; localStorage.setItem('inputFinished', 'true'); updateUIState(); }
+function resumeInput() { if (!isSent) { isFinished = false; localStorage.setItem('inputFinished', 'false'); updateUIState(); } }
+function submitFinal() {
+  if (!confirm('Відправити список? Після цього редагування буде повністю закрито.')) return;
+  isSent = true; localStorage.setItem('inputSent', 'true'); updateUIState();
+}
+
+async function loadItems() {
+  const el = document.getElementById('list');
+  try {
+    const res = await fetch(API_URL);
+    currentItems = await res.json();
+    if (!currentItems.length) { el.innerHTML = '<div class="status">Список поки порожній</div>'; updateUIState(); return; }
+    const h = (isFinished || isSent) ? 'hidden' : '';
+    el.innerHTML = currentItems.map((r, i) => {
+      const n = (r.num !== "" && r.num !== undefined) ? r.num : (i + 1);
+      const w = (r.weight !== "" && r.weight !== undefined && Number(r.weight) > 0) ? `<div class="card-weight">Вага 1 од.: ${r.weight} кг</div>` : '';
+      return `<div class="card"><div class="card-left"><div class="card-num">${n}.</div><div class="card-info"><div class="card-name">${r.id !== "" ? r.id : "Без назви"}</div>${w}</div></div><div class="card-right"><div class="card-qty">${r.item !== "" ? r.item : 0}</div><button class="del-btn ${h}" data-row="${r.row || i + 2}" data-name="${String(r.id || '').replace(/"/g, '&quot;')}" onclick="deleteItem(this)">✕</button></div></div>`;
+    }).join('');
     updateUIState();
-  }
+  } catch (e) { el.innerHTML = '<div class="status">Помилка завантаження даних</div>'; }
+}
 
-  async function loadItems() {
-    const listEl = document.getElementById('list');
-    try {
-      const res = await fetch(API_URL);
-      currentItems = await res.json();
-      if (!currentItems.length) { listEl.innerHTML = '<div class="status">Список поки порожній</div>'; updateUIState(); return; }
-      const hideDel = (isFinished || isSent) ? 'hidden' : '';
-      listEl.innerHTML = currentItems.map((row, idx) => `
-        <div class="card">
-          <div class="card-name">${row.id !== "" ? row.id : "Без назви"}</div>
-          <div class="card-right">
-            <div class="card-qty">${row.item !== "" ? row.item : 0}</div>
-            <button class="del-btn ${hideDel}" data-row="${row.row || idx + 2}" data-name="${String(row.id || '').replace(/"/g, '&quot;')}" onclick="deleteItem(this)">✕</button>
-          </div>
-        </div>`).join('');
-      updateUIState();
-    } catch (e) { listEl.innerHTML = '<div class="status">Помилка завантаження даних</div>'; }
-  }
+async function addItem() {
+  if (isSent) return;
+  const nI = document.getElementById('nameInput'), wI = document.getElementById('weightInput'), qI = document.getElementById('qtyInput'), btn = document.getElementById('addBtn');
+  const nV = nI.value.trim(), wV = wI.value.trim(), qV = qI.value.trim();
+  if (!nV || !qV) return alert('Заповніть найменування та кількість!');
+  btn.disabled = true; btn.innerText = 'Збереження...';
+  try {
+    await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ id: nV, weight: wV !== '' ? Number(wV) : '', item: Number(qV) }) });
+    nI.value = ''; wI.value = ''; qI.value = '';
+    setTimeout(() => location.reload(), 1500);
+  } catch (e) { alert('Помилка під час відправки'); btn.disabled = false; btn.innerText = 'Додати'; }
+}
 
-  async function addItem() {
-    if (isSent) return;
-    const nameInput = document.getElementById('nameInput'), qtyInput = document.getElementById('qtyInput'), btn = document.getElementById('addBtn');
-    const nameVal = nameInput.value.trim(), qtyVal = qtyInput.value.trim();
-    if (!nameVal || !qtyVal) return alert('Заповніть обидва поля!');
-    btn.disabled = true; btn.innerText = 'Збереження...';
-    try {
-      await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ id: nameVal, item: Number(qtyVal) }) });
-      nameInput.value = ''; qtyInput.value = '';
-      setTimeout(() => location.reload(), 1500);
-    } catch (e) { alert('Помилка під час відправки'); btn.disabled = false; btn.innerText = 'Додати'; }
-  }
+async function deleteItem(btn) {
+  if (isSent) return;
+  const rN = btn.getAttribute('data-row'), iN = btn.getAttribute('data-name');
+  if (!confirm(`Видалити «${iN}»?`)) return;
+  btn.closest('.card').style.opacity = '0.4'; btn.disabled = true;
+  try {
+    await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'delete', row: Number(rN), id: iN }) });
+    setTimeout(() => location.reload(), 1500);
+  } catch (e) { alert('Помилка під час видалення'); btn.closest('.card').style.opacity = '1'; btn.disabled = false; }
+}
 
-  async function deleteItem(btn) {
-    if (isSent) return;
-    const rowNum = btn.getAttribute('data-row'), itemName = btn.getAttribute('data-name');
-    if (!confirm(`Видалити «${itemName}»?`)) return;
-    btn.closest('.card').style.opacity = '0.4'; btn.disabled = true;
-    try {
-      await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'delete', row: Number(rowNum), id: itemName }) });
-      setTimeout(() => location.reload(), 1500);
-    } catch (e) { alert('Помилка під час видалення'); btn.closest('.card').style.opacity = '1'; btn.disabled = false; }
-  }
-
-  updateUIState();
-  loadItems();
+updateUIState();
+loadItems();
 </script>
 </body>
 </html>
