@@ -75,3 +75,9 @@ button { border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
 .t-arrow { font-size: 11px; color: #6c757d; margin-left: 6px; transition: transform .15s; display: inline-block; }
 .t-card.collapsed .t-arrow { transform: rotate(-90deg); }
 
+#tripList .t-grid { grid-template-columns: 1fr; gap: 6px; }
+#tripList .t-cell { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; }
+#tripList .t-lbl { font-size: 14px; color: #1c1e21; font-weight: 500; }
+#tripList .pm-row { gap: 8px; }
+
+
