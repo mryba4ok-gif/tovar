@@ -239,23 +239,21 @@ function renderTrip() {
     let gridHtml = '';
     for (let i = 2; i < endIdx; i += 2) {
       const cnt = Number(row[i]) || 0;
-      const wt = Number(row[i + 1]) || 0;
       const info = surplusMap[i] || { name: 'Товар', rem: 0 };
 
       if (isDF && cnt === 0) continue;
       if (!isDF && cnt === 0 && info.rem === 0) continue;
 
-      const wtText = wt > 0 ? ' (' + wt + ' кг)' : '';
       const pmHtml = !isDF
         ? '<div class="pm-btns">' +
-            '<button class="pm-btn" onclick="adjTrip(' + rIdx + ',' + i + ',-1)"' + (cnt <= 0 ? ' disabled' : '') + '>−</button>' +
-            '<button class="pm-btn" onclick="adjTrip(' + rIdx + ',' + i + ',1)"' + (info.rem <= 0 ? ' disabled' : '') + '>+</button>' +
+            '<button class="pm-btn" onclick="event.stopPropagation();adjTrip(' + rIdx + ',' + i + ',-1)"' + (cnt <= 0 ? ' disabled' : '') + '>−</button>' +
+            '<button class="pm-btn" onclick="event.stopPropagation();adjTrip(' + rIdx + ',' + i + ',1)"' + (info.rem <= 0 ? ' disabled' : '') + '>+</button>' +
           '</div>'
         : '';
 
       gridHtml += '<div class="t-cell">' +
         '<span class="t-lbl">' + info.name + '</span>' +
-        '<div class="pm-row"><span class="t-val">' + cnt + ' шт.' + wtText + '</span>' + pmHtml + '</div>' +
+        '<div class="pm-row"><span class="t-val">' + cnt + ' шт.</span>' + pmHtml + '</div>' +
       '</div>';
     }
 
