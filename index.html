@@ -12,6 +12,7 @@
   <div class="tabs">
     <button id="tabGoods" class="tab active" onclick="switchTab('goods')">Товар</button>
     <button id="tabPeople" class="tab" onclick="switchTab('people')">Люди</button>
+    <button id="tabTrip" class="tab" onclick="switchTab('trip')">Поїздка</button>
   </div>
 
   <div id="goodsView">
@@ -43,9 +44,12 @@
     </div>
     <div id="peopleList" class="list"><div class="st">Завантаження...</div></div>
   </div>
+
+  <div id="tripView" class="hid">
+    <div id="tripList" class="list"><div class="st">Завантаження...</div></div>
+  </div>
 </div>
 
-<!-- Нижня панель для вкладки ТОВАР -->
 <div id="bottomBar" class="bar">
   <div class="bi">
     <button id="finBtn" class="fin" onclick="fin()">Закінчити введення</button>
@@ -54,12 +58,14 @@
         <div><span class="tt">Всього:</span><span id="tSum" class="ts">0</span></div>
         <div id="tWt" class="tw"></div>
       </div>
-      <button class="eb" onclick="res()">Змінити</button>
+      <div class="ab">
+        <button class="eb" onclick="res()">Змінити</button>
+        <button id="sendBtn1" class="sb hid" onclick="distributeAndSend()">Відправити</button>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- Нижня панель для вкладки ЛЮДИ -->
 <div id="peopleBottomBar" class="bar hid">
   <div class="bi">
     <button id="tFinBtn" class="fin" onclick="finP()">Закінчити введення</button>
@@ -67,12 +73,16 @@
       <div>
         <div><span class="tt">Всього:</span><span id="ttSum" class="ts">0</span></div>
       </div>
-      <button class="eb" onclick="resP()">Змінити</button>
+      <div class="ab">
+        <button class="eb" onclick="resP()">Змінити</button>
+        <button id="sendBtn2" class="sb hid" onclick="distributeAndSend()">Відправити</button>
+      </div>
     </div>
   </div>
 </div>
 
 <script src="goods.js"></script>
 <script src="people.js"></script>
+<script src="trip.js"></script>
 </body>
 </html>

@@ -6,14 +6,21 @@ let isF = localStorage.getItem('inF') === 'true';
 const $ = id => document.getElementById(id);
 
 function switchTab(tab) {
-  if (tab === 'trip') tab = 'people';
   localStorage.setItem('activeTab', tab);
   $('tabGoods').classList.toggle('active', tab === 'goods');
   $('tabPeople').classList.toggle('active', tab === 'people');
+  $('tabTrip').classList.toggle('active', tab === 'trip');
   $('goodsView').classList.toggle('hid', tab !== 'goods');
   $('peopleView').classList.toggle('hid', tab !== 'people');
+  $('tripView').classList.toggle('hid', tab !== 'trip');
   $('bottomBar').classList.toggle('hid', tab !== 'goods');
   $('peopleBottomBar').classList.toggle('hid', tab !== 'people');
+}
+
+function checkReadyToSend() {
+  const ready = isF && (typeof isPF !== 'undefined' && isPF);
+  if ($('sendBtn1')) $('sendBtn1').classList.toggle('hid', !ready);
+  if ($('sendBtn2')) $('sendBtn2').classList.toggle('hid', !ready);
 }
 
 function ui() {
@@ -29,6 +36,7 @@ function ui() {
     $('tSum').innerText = q;
     $('tWt').innerText = w > 0 ? 'Вага: ~' + (Math.round(w * 100) / 100) + ' кг' : '';
   }
+  checkReadyToSend();
 }
 
 function fin() { isF = true; localStorage.setItem('inF', 'true'); ui(); }
@@ -102,11 +110,14 @@ async function loadAll() {
     const data = await r.json();
     items = Array.isArray(data) ? data : (data.items || []);
     peopleData = data.trip || { headers: [], rows: [] };
+    distData = data.dist || { headers: [], rows: [] };
     renderGoods();
     if (typeof renderPeople === 'function') renderPeople();
+    if (typeof renderTrip === 'function') renderTrip();
   } catch (e) {
     $('list').innerHTML = '<div class="st">Помилка завантаження</div>';
     $('peopleList').innerHTML = '<div class="st">Помилка завантаження</div>';
+    $('tripList').innerHTML = '<div class="st">Помилка завантаження</div>';
   }
 }
 

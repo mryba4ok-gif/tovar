@@ -21,6 +21,7 @@ function uiP() {
   if (!s) {
     $('ttSum').innerText = (peopleData.rows ? peopleData.rows.length : 0);
   }
+  if (typeof checkReadyToSend === 'function') checkReadyToSend();
 }
 
 function finP() { isPF = true; localStorage.setItem('inPF', 'true'); uiP(); }
