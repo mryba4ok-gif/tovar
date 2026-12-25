@@ -15,6 +15,7 @@ function switchTab(tab) {
   $('tripView').classList.toggle('hid', tab !== 'trip');
   $('bottomBar').classList.toggle('hid', tab !== 'goods');
   $('peopleBottomBar').classList.toggle('hid', tab !== 'people');
+  if (typeof updateTripBar === 'function') updateTripBar();
 }
 
 function checkReadyToSend() {

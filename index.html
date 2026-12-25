@@ -46,6 +46,7 @@
   </div>
 
   <div id="tripView" class="hid">
+    <div id="tripRemBox" class="rem-box hid"></div>
     <div id="tripList" class="list"><div class="st">Завантаження...</div></div>
   </div>
 </div>
@@ -77,6 +78,16 @@
         <button class="eb" onclick="resP()">Змінити</button>
         <button id="sendBtn2" class="sb hid" onclick="distributeAndSend()">Відправити</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<div id="tripDistBar" class="bar hid">
+  <div class="bi">
+    <button id="dFinBtn" class="fin" onclick="finTrip()">Закінчити введення</button>
+    <div id="dDoneBox" class="tb hid">
+      <div><span class="tt">Розподіл збережено</span></div>
+      <button class="eb" onclick="resTrip()">Змінити</button>
     </div>
   </div>
 </div>
