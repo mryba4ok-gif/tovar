@@ -80,4 +80,18 @@ button { border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
 #tripList .t-lbl { font-size: 14px; color: #1c1e21; font-weight: 500; }
 #tripList .pm-row { gap: 8px; }
 
+.t-card.has-loss { border: 1px solid #f5c2c7; background: #fff8f8; }
+.t-card.has-loss .t-head { background: #ffe5e5; margin: -12px -14px 0; padding: 10px 14px; border-radius: 9px 9px 0 0; border-bottom-color: #f5c2c7; }
+.t-card.has-loss.collapsed .t-head { border-radius: 9px; border-bottom: none; }
+.t-card.has-loss .t-title { color: #b02a37; }
+.t-card.has-loss .t-badge { background: #f8d7da; color: #842029; }
+
+.t-init { font-size: 13px; color: #6c757d; font-weight: 600; margin-right: 10px; white-space: nowrap; }
+.t-fact { font-weight: 700; font-size: 14px; color: #1c1e21; min-width: 44px; text-align: center; }
+.t-fact.loss { color: #d93025; }
+
+.t-loss-box { background: #ffe5e5; border: 1px solid #f5c2c7; color: #b02a37; padding: 7px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1.4; }
+.t-card.collapsed .t-loss-box { display: none; }
+
+
 
