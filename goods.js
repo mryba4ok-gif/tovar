@@ -1,17 +1,19 @@
 const URL = 'https://script.google.com/macros/s/AKfycbwo2whdUG5SCBDaKBjIoT51v5ZZZplBMWIE2mw-F74Sg4lTuFBD_CAn6fBoPi5KvZB6gQ/exec';
 
+
 let items = [], eRow = null, pT = null;
 let isF = localStorage.getItem('inF') === 'true';
 const $ = id => document.getElementById(id);
 
 function switchTab(tab) {
+  if (tab === 'trip') tab = 'people';
   localStorage.setItem('activeTab', tab);
   $('tabGoods').classList.toggle('active', tab === 'goods');
-  $('tabTrip').classList.toggle('active', tab === 'trip');
+  $('tabPeople').classList.toggle('active', tab === 'people');
   $('goodsView').classList.toggle('hid', tab !== 'goods');
-  $('tripView').classList.toggle('hid', tab !== 'trip');
+  $('peopleView').classList.toggle('hid', tab !== 'people');
   $('bottomBar').classList.toggle('hid', tab !== 'goods');
-  $('tripBottomBar').classList.toggle('hid', tab !== 'trip');
+  $('peopleBottomBar').classList.toggle('hid', tab !== 'people');
 }
 
 function ui() {
@@ -99,12 +101,12 @@ async function loadAll() {
     const r = await fetch(URL);
     const data = await r.json();
     items = Array.isArray(data) ? data : (data.items || []);
-    tripData = data.trip || { headers: [], rows: [] };
+    peopleData = data.trip || { headers: [], rows: [] };
     renderGoods();
-    if (typeof renderTrip === 'function') renderTrip();
+    if (typeof renderPeople === 'function') renderPeople();
   } catch (e) {
     $('list').innerHTML = '<div class="st">Помилка завантаження</div>';
-    $('tripList').innerHTML = '<div class="st">Помилка завантаження</div>';
+    $('peopleList').innerHTML = '<div class="st">Помилка завантаження</div>';
   }
 }
 

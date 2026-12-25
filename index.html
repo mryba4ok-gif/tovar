@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Облік товарів</title>
+  <title>Облік</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
 <div class="box">
   <div class="tabs">
     <button id="tabGoods" class="tab active" onclick="switchTab('goods')">Товар</button>
-    <button id="tabTrip" class="tab" onclick="switchTab('trip')">Поїздка</button>
+    <button id="tabPeople" class="tab" onclick="switchTab('people')">Люди</button>
   </div>
 
   <div id="goodsView">
@@ -29,7 +29,7 @@
     <div id="list" class="list"><div class="st">Завантаження...</div></div>
   </div>
 
-  <div id="tripView" class="hid">
+  <div id="peopleView" class="hid">
     <div id="tfBox" class="f">
       <input id="tNameIn" placeholder="Ім'я">
       <div class="r">
@@ -37,11 +37,11 @@
         <input type="tel" id="tPassIn" inputmode="numeric" maxlength="5" placeholder="Пароль (5 цифр)">
       </div>
       <div class="fb">
-        <button id="taBtn" class="btn" onclick="saveTrip()">Додати</button>
-        <button id="tcBtn" class="cbtn hid" onclick="cancelEdT()">Скасувати</button>
+        <button id="taBtn" class="btn" onclick="savePeople()">Додати</button>
+        <button id="tcBtn" class="cbtn hid" onclick="cancelEdP()">Скасувати</button>
       </div>
     </div>
-    <div id="tripList" class="list"><div class="st">Завантаження...</div></div>
+    <div id="peopleList" class="list"><div class="st">Завантаження...</div></div>
   </div>
 </div>
 
@@ -59,20 +59,20 @@
   </div>
 </div>
 
-<!-- Нижня панель для вкладки ПОЇЗДКА -->
-<div id="tripBottomBar" class="bar hid">
+<!-- Нижня панель для вкладки ЛЮДИ -->
+<div id="peopleBottomBar" class="bar hid">
   <div class="bi">
-    <button id="tFinBtn" class="fin" onclick="finT()">Закінчити введення</button>
+    <button id="tFinBtn" class="fin" onclick="finP()">Закінчити введення</button>
     <div id="ttBox" class="tb hid">
       <div>
         <div><span class="tt">Всього:</span><span id="ttSum" class="ts">0</span></div>
       </div>
-      <button class="eb" onclick="resT()">Змінити</button>
+      <button class="eb" onclick="resP()">Змінити</button>
     </div>
   </div>
 </div>
 
 <script src="goods.js"></script>
-<script src="trip.js"></script>
+<script src="people.js"></script>
 </body>
 </html>
