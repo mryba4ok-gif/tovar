@@ -9,37 +9,70 @@
 <body>
 
 <div class="box">
-  <div id="fBox" class="f">
-    <input id="nIn" placeholder="Найменування">
-    <div class="r">
-      <input type="number" id="wIn" step="any" min="0" inputmode="decimal" placeholder="Вага 1-ї поз.">
-      <input type="number" id="qIn" min="1" inputmode="numeric" placeholder="Кількість">
-    </div>
-    <div class="fb">
-      <button id="aBtn" class="btn" onclick="save()">Додати</button>
-      <button id="cBtn" class="cbtn hid" onclick="cancelEd()">Скасувати</button>
-    </div>
+  <div class="tabs">
+    <button id="tabGoods" class="tab active" onclick="switchTab('goods')">Товар</button>
+    <button id="tabTrip" class="tab" onclick="switchTab('trip')">Поїздка</button>
   </div>
-  <div id="list" class="list"><div class="st">Завантаження...</div></div>
+
+  <div id="goodsView">
+    <div id="fBox" class="f">
+      <input id="nIn" placeholder="Найменування">
+      <div class="r">
+        <input type="number" id="wIn" step="any" min="0" inputmode="decimal" placeholder="Вага 1-ї поз.">
+        <input type="number" id="qIn" min="1" inputmode="numeric" placeholder="Кількість">
+      </div>
+      <div class="fb">
+        <button id="aBtn" class="btn" onclick="save()">Додати</button>
+        <button id="cBtn" class="cbtn hid" onclick="cancelEd()">Скасувати</button>
+      </div>
+    </div>
+    <div id="list" class="list"><div class="st">Завантаження...</div></div>
+  </div>
+
+  <div id="tripView" class="hid">
+    <div id="tfBox" class="f">
+      <input id="tNameIn" placeholder="Ім'я">
+      <div class="r">
+        <input type="tel" id="tPhoneIn" inputmode="numeric" maxlength="12" value="38" placeholder="380XXXXXXXXX">
+        <input type="tel" id="tPassIn" inputmode="numeric" maxlength="5" placeholder="Пароль (5 цифр)">
+      </div>
+      <div class="fb">
+        <button id="taBtn" class="btn" onclick="saveTrip()">Додати</button>
+        <button id="tcBtn" class="cbtn hid" onclick="cancelEdT()">Скасувати</button>
+      </div>
+    </div>
+    <div id="tripList" class="list"><div class="st">Завантаження...</div></div>
+  </div>
 </div>
 
-<div class="bar">
+<!-- Нижня панель для вкладки ТОВАР -->
+<div id="bottomBar" class="bar">
   <div class="bi">
     <button id="finBtn" class="fin" onclick="fin()">Закінчити введення</button>
     <div id="tBox" class="tb hid">
       <div>
-        <div><span class="tt" onclick="unlock()">Всього:</span><span id="tSum" class="ts">0</span></div>
+        <div><span class="tt">Всього:</span><span id="tSum" class="ts">0</span></div>
         <div id="tWt" class="tw"></div>
       </div>
-      <div id="aBtns" class="ab">
-        <button class="eb" onclick="res()">Змінити</button>
-        <button class="sb" onclick="snd()">Відправити</button>
-      </div>
-      <div id="sBdg" class="ok hid">✓ Відправлено</div>
+      <button class="eb" onclick="res()">Змінити</button>
     </div>
   </div>
 </div>
 
-<script src="app.js"></script>
+<!-- Нижня панель для вкладки ПОЇЗДКА -->
+<div id="tripBottomBar" class="bar hid">
+  <div class="bi">
+    <button id="tFinBtn" class="fin" onclick="finT()">Закінчити введення</button>
+    <div id="ttBox" class="tb hid">
+      <div>
+        <div><span class="tt">Всього:</span><span id="ttSum" class="ts">0</span></div>
+      </div>
+      <button class="eb" onclick="resT()">Змінити</button>
+    </div>
+  </div>
+</div>
+
+<script src="goods.js"></script>
+<script src="trip.js"></script>
 </body>
 </html>
