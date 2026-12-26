@@ -1,79 +1,3 @@
-function renderHistoryView() {
-  const histEl = $('historyView');
-  const trips = parseAllHistoryTrips();
-
-  if (!trips.length) {
-    histEl.innerHTML = '<div class="st">Історія поїздок порожня</div>';
-    return;
-  }
-
-  if (selectedHistoryIdx === null) {
-    histEl.innerHTML = trips.map((t, idx) => {
-      const statusTxt = t.dateStr ? ('Завершено: ' + t.dateStr) : 'Активна (не завершена)';
-      return '<div class="hist-item' + (t.dateStr ? ' closed' : '') + '" onclick="selectHistoryTrip(' + idx + ')">' +
-        '<div>' +
-          '<div class="hist-title">Поїздка #' + t.index + '</div>' +
-          '<div class="hist-sub">' + statusTxt + ' • Людей: ' + t.people.length + ' • Позицій: ' + t.goods.length + '</div>' +
-        '</div>' +
-        '<span class="qty">Перегляд &gt;</span>' +
-      '</div>';
-    }).join('');
-    return;
-  }
-
-  const t = trips[selectedHistoryIdx];
-  if (!t) { selectedHistoryIdx = null; renderHistoryView(); return; }
-
-  const backBtn = '<button class="hist-back" onclick="selectHistoryTrip(null)">&lt; До списку всіх поїздок</button>';
-  const headerInfo = '<div class="t-card goods-summary-card" style="margin-bottom:10px">' +
-    '<div class="t-head"><div class="t-head-l"><span class="t-badge">Поїздка #' + t.index + '</span><span class="t-title">' + (t.dateStr || 'Активна') + '</span></div></div>' +
-    '<div class="t-grid">' + t.goods.map(g => '<div class="t-cell"><span class="t-lbl">' + g.name + '</span><span class="t-fact">' + g.qty + '</span></div>').join('') + '</div>' +
-  '</div>';
-
-  const peopleHtml = t.people.map((p, pIdx) => {
-    const isCol = !!histCollapsed[pIdx];
-    const itemsHtml = t.goods.map(g => {
-      const cnt = Number(p.row[g.colIdx]) || 0;
-      if (cnt === 0) return '';
-      return '<div class="t-cell"><span class="t-lbl">' + g.name + '</span><span class="t-fact">' + cnt + '</span></div>';
-    }).join('');
-
-    return '<div class="t-card' + (isCol ? ' collapsed' : '') + '" style="margin-bottom:8px">' +
-      '<div class="t-head clickable" onclick="toggleHistCard(' + pIdx + ')">' +
-        '<div class="t-head-l"><span class="t-badge">' + p.num + '</span><span class="t-title">' + p.name + '</span></div>' +
-        '<span class="t-arrow">v</span>' +
-      '</div>' +
-      (itemsHtml ? '<div class="t-grid">' + itemsHtml + '</div>' : '<div class="t-lbl t-empty">Немає товарів</div>') +
-    '</div>';
-  }).join('');
-
-  let lossHtml = '';
-  if (t.lossRow) {
-    const lCells = t.goods.map(g => {
-      const cnt = Number(t.lossRow[g.colIdx]) || 0;
-      return cnt > 0 ? '<div class="t-cell"><span class="t-lbl">' + g.name + '</span><span class="t-fact loss">' + cnt + '</span></div>' : '';
-    }).join('');
-    lossHtml = '<div class="t-card' + (lCells ? ' has-loss' : '') + '" style="margin-bottom:8px">' +
-      '<div class="t-head"><div class="t-head-l"><span class="t-badge">' + (t.people.length + 1) + '</span><span class="t-title">Втрачено</span></div></div>' +
-      (lCells ? '<div class="t-grid">' + lCells + '</div>' : '<div class="t-lbl t-empty">Втрат немає</div>') +
-    '</div>';
-  }
-
-  let stockHtml = '';
-  if (t.stockRow) {
-    const sCells = t.goods.map(g => {
-      const cnt = Number(t.stockRow[g.colIdx]) || 0;
-      return cnt > 0 ? '<div class="t-cell"><span class="t-lbl">' + g.name + '</span><span class="t-fact">' + cnt + '</span></div>' : '';
-    }).join('');
-    stockHtml = '<div class="t-card stock-card">' +
-      '<div class="t-head"><div class="t-head-l"><span class="t-badge">' + (t.people.length + 2) + '</span><span class="t-title">Склад</span></div></div>' +
-      (sCells ? '<div class="t-grid">' + sCells + '</div>' : '<div class="t-lbl t-empty">На складі порожньо</div>') +
-    '</div>';
-  }
-
-  histEl.innerHTML = backBtn + headerInfo + peopleHtml + lossHtml + stockHtml;
-}
-
 function renderTrip() {
   const el = $('tripList');
   const remBox = $('tripRemBox');
@@ -120,7 +44,7 @@ function renderTrip() {
 
     goodsList.forEach(g => {
       const c = g.colIdx;
-      const qty = Number(fullMatrix[p.rowIdx][c]) || 0;
+      const qty = parseCellData(fullMatrix[p.rowIdx][c]).qty;
       const rem = remMap[c] || 0;
 
       if (!canEdit && qty === 0) return;
@@ -167,26 +91,26 @@ function renderTrip() {
     '</div>';
   }).join('');
 
-  let lossGrid = '';
-  goodsList.forEach(g => {
-    const cnt = Number(totalsMap[g.colIdx]) || 0;
-    if (cnt > 0) lossGrid += '<div class="t-cell"><span class="t-lbl">' + g.name + '</span><span class="t-fact loss">' + cnt + '</span></div>';
-  });
-  const lossCard = '<div class="t-card' + (lossGrid ? ' has-loss' : '') + '">' +
-    '<div class="t-head"><div class="t-head-l"><span class="t-badge">' + (peopleList.length + 1) + '</span><span class="t-title">Втрачено</span></div></div>' +
-    (lossGrid ? '<div class="t-grid">' + lossGrid + '</div>' : '<div class="t-lbl t-empty">Втрат немає</div>') +
-  '</div>';
-
+  // Підсумкова картка "Склад" із колонками "Мінус" (втрати) та "Залишок"
   let stockGrid = '';
   goodsList.forEach(g => {
     const lossCnt = Number(totalsMap[g.colIdx]) || 0;
     const stockCnt = Math.max(0, g.qty - lossCnt);
-    if (stockCnt > 0) stockGrid += '<div class="t-cell"><span class="t-lbl">' + g.name + '</span><span class="t-fact">' + stockCnt + '</span></div>';
+    if (lossCnt === 0 && stockCnt === 0) return;
+
+    stockGrid += '<div class="t-cell">' +
+      '<span class="t-lbl">' + g.name + '</span>' +
+      '<div class="pm-row">' +
+        '<div class="col-grp" style="margin-right:10px"><span class="sub-lbl">Мінус</span><span class="t-fact' + (lossCnt > 0 ? ' loss' : '') + '">' + lossCnt + '</span></div>' +
+        '<div class="col-grp"><span class="sub-lbl">Залишок</span><span class="t-fact">' + stockCnt + '</span></div>' +
+      '</div>' +
+    '</div>';
   });
+
   const stockCard = '<div class="t-card stock-card">' +
-    '<div class="t-head"><div class="t-head-l"><span class="t-badge">' + (peopleList.length + 2) + '</span><span class="t-title">Склад</span></div></div>' +
+    '<div class="t-head"><div class="t-head-l"><span class="t-badge">' + (peopleList.length + 1) + '</span><span class="t-title">Склад</span></div></div>' +
     (stockGrid ? '<div class="t-grid">' + stockGrid + '</div>' : '<div class="t-lbl t-empty">На складі порожньо</div>') +
   '</div>';
 
-  el.innerHTML = cardsHtml + lossCard + stockCard;
+  el.innerHTML = cardsHtml + stockCard;
 }

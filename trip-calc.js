@@ -70,7 +70,7 @@ function getUnassignedMap() {
   const rem = {};
   goodsList.forEach(g => {
     let sumAssigned = 0;
-    peopleList.forEach(p => { sumAssigned += (Number(fullMatrix[p.rowIdx][g.colIdx]) || 0); });
+    peopleList.forEach(p => { sumAssigned += parseCellData(fullMatrix[p.rowIdx][g.colIdx]).qty; });
     rem[g.colIdx] = Math.max(0, g.qty - sumAssigned);
   });
   return rem;
@@ -80,7 +80,7 @@ function adjPersonQty(pIdx, colIdx, delta) {
   if (isDF || closedTripDate) return;
   const p = peopleList[pIdx]; if (!p) return;
   const remMap = getUnassignedMap();
-  const cur = Number(fullMatrix[p.rowIdx][colIdx]) || 0;
+  const cur = parseCellData(fullMatrix[p.rowIdx][colIdx]).qty;
   const next = cur + delta;
   if (next < 0 || (delta > 0 && (remMap[colIdx] || 0) <= 0)) return;
   fullMatrix[p.rowIdx][colIdx] = next;
@@ -95,7 +95,7 @@ function setPersonQty(pIdx, colIdx, rawVal) {
   if (isDF || closedTripDate) return;
   const p = peopleList[pIdx]; if (!p) return;
   const remMap = getUnassignedMap();
-  const cur = Number(fullMatrix[p.rowIdx][colIdx]) || 0;
+  const cur = parseCellData(fullMatrix[p.rowIdx][colIdx]).qty;
   const maxAllowed = cur + (remMap[colIdx] || 0);
   let val = parseInt(String(rawVal).replace(/\D/g, ''), 10);
   if (isNaN(val)) val = 0;
@@ -110,17 +110,22 @@ function setPersonQty(pIdx, colIdx, rawVal) {
 }
 
 function getPersonLoss(pIdx, colIdx, maxQty) {
-  if (!personLosses[pIdx]) personLosses[pIdx] = {};
-  let val = Number(personLosses[pIdx][colIdx]) || 0;
-  if (val > maxQty) val = maxQty;
-  if (val < 0) val = 0;
-  return val;
+  if (personLosses[pIdx] && personLosses[pIdx][colIdx] !== undefined) {
+    let val = Number(personLosses[pIdx][colIdx]) || 0;
+    return Math.min(maxQty, Math.max(0, val));
+  }
+  const p = peopleList[pIdx];
+  if (p && fullMatrix[p.rowIdx]) {
+    const parsed = parseCellData(fullMatrix[p.rowIdx][colIdx]);
+    return Math.min(maxQty, Math.max(0, parsed.loss));
+  }
+  return 0;
 }
 
 function adjPersonLoss(pIdx, colIdx, delta) {
   if (isDF || closedTripDate) return;
   const p = peopleList[pIdx]; if (!p) return;
-  const maxQty = Number(fullMatrix[p.rowIdx][colIdx]) || 0;
+  const maxQty = parseCellData(fullMatrix[p.rowIdx][colIdx]).qty;
   const cur = getPersonLoss(pIdx, colIdx, maxQty);
   const next = Math.min(maxQty, Math.max(0, cur + delta));
   if (next === cur) return;
@@ -133,7 +138,7 @@ function adjPersonLoss(pIdx, colIdx, delta) {
 function setPersonLoss(pIdx, colIdx, rawVal) {
   if (isDF || closedTripDate) return;
   const p = peopleList[pIdx]; if (!p) return;
-  const maxQty = Number(fullMatrix[p.rowIdx][colIdx]) || 0;
+  const maxQty = parseCellData(fullMatrix[p.rowIdx][colIdx]).qty;
   let val = parseInt(String(rawVal).replace(/\D/g, ''), 10);
   if (isNaN(val)) val = 0;
   if (val > maxQty) val = maxQty;
@@ -149,7 +154,7 @@ function getTotalLossesMap() {
   goodsList.forEach(g => {
     let sum = 0;
     peopleList.forEach((p, pIdx) => {
-      const maxQty = Number(fullMatrix[p.rowIdx][g.colIdx]) || 0;
+      const maxQty = parseCellData(fullMatrix[p.rowIdx][g.colIdx]).qty;
       sum += getPersonLoss(pIdx, g.colIdx, maxQty);
     });
     totals[g.colIdx] = sum;

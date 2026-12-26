@@ -11,6 +11,15 @@ let editGoodCol = null, pTimerG = null;
 let isGF = localStorage.getItem('inF') === 'true';
 const $ = id => document.getElementById(id);
 
+function parseCellData(raw) {
+  if (typeof raw === 'number') return { qty: raw, loss: 0 };
+  const str = String(raw || '').trim();
+  const m = str.match(/^(\d+)\s*\((\d+)\)$/);
+  if (m) return { qty: Number(m[1]), loss: Number(m[2]) };
+  const num = Number(str);
+  return { qty: isNaN(num) ? 0 : num, loss: 0 };
+}
+
 function switchTab(tab) {
   localStorage.setItem('activeTab', tab);
   $('tabGoods').classList.toggle('active', tab === 'goods');

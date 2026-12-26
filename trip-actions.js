@@ -61,7 +61,7 @@ async function distributeAndSend() {
 
 async function finTrip() {
   if (closedTripDate) return;
-  if (!confirm('Закінчити введення і записати фінальні дані (разом із рядками «Втрачено» та «Склад») у таблицю?')) return;
+  if (!confirm('Закінчити введення і записати фінальні дані (разом із втратами біля кожної людини, рядками «Втрачено» та «Склад») у таблицю?')) return;
 
   const btn = $('dFinBtn');
   if (btn) { btn.disabled = true; btn.innerText = 'Збереження...'; }
@@ -75,11 +75,17 @@ async function finTrip() {
   r3[1] = 'Загальна кількість';
   goodsList.forEach((g, idx) => { r1[g.colIdx] = idx + 1; r2[g.colIdx] = g.name; r3[g.colIdx] = g.qty; });
 
-  const personRows = peopleList.map((p, idx) => {
+  const personRows = peopleList.map((p, pIdx) => {
     const row = new Array(colsCount).fill(0);
-    row[0] = idx + 1;
+    row[0] = pIdx + 1;
     row[1] = p.name;
-    goodsList.forEach(g => { row[g.colIdx] = Number(fullMatrix[p.rowIdx][g.colIdx]) || 0; });
+    goodsList.forEach(g => {
+      const qtyV = parseCellData(fullMatrix[p.rowIdx][g.colIdx]).qty;
+      const lossV = getPersonLoss(pIdx, g.colIdx, qtyV);
+      const cellVal = lossV > 0 ? (qtyV + ' (' + lossV + ')') : qtyV;
+      row[g.colIdx] = cellVal;
+      fullMatrix[p.rowIdx][g.colIdx] = cellVal;
+    });
     return row;
   });
 
