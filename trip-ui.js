@@ -97,10 +97,10 @@ function renderTrip() {
     return;
   }
 
-  syncManualLosses();
-  const remMap = getUnassignedMap();
   const locked = !!closedTripDate;
   const canEdit = !locked && !isDF;
+  const remMap = getUnassignedMap();
+  const totalsMap = getTotalLossesMap();
 
   const unassignedGoods = goodsList.filter(g => (remMap[g.colIdx] || 0) > 0);
   if (remBox) {
@@ -113,69 +113,63 @@ function renderTrip() {
     }
   }
 
-  const topGoodsGrid = goodsList.map(g => {
-    const c = g.colIdx;
-    const lossVal = Number(manualLosses[c]) || 0;
-    const lossCtrl = canEdit
-      ? '<div class="pm-btns">' +
-          '<button class="pm-btn" onclick="event.stopPropagation();adjGoodLoss(' + c + ',-1)"' + (lossVal <= 0 ? ' disabled' : '') + '>-</button>' +
-          '<input type="number" class="loss-in' + (lossVal > 0 ? ' has-val' : '') + '" min="0" max="' + g.qty + '" inputmode="numeric" value="' + lossVal + '" onclick="event.stopPropagation()" onchange="setGoodLoss(' + c + ',this.value)">' +
-          '<button class="pm-btn" onclick="event.stopPropagation();adjGoodLoss(' + c + ',1)"' + (lossVal >= g.qty ? ' disabled' : '') + '>+</button>' +
-        '</div>'
-      : '<span class="t-fact' + (lossVal > 0 ? ' loss' : '') + '">' + lossVal + '</span>';
-
-    return '<div class="t-cell">' +
-      '<span class="t-lbl">' + g.name + '</span>' +
-      '<div class="pm-row">' +
-        '<span class="t-init" style="margin-right:8px">' + g.qty + '</span>' +
-        lossCtrl +
-      '</div>' +
-    '</div>';
-  }).join('');
-
-  const topGoodsCard = '<div class="t-card goods-summary-card' + (goodsCardCollapsed ? ' collapsed' : '') + '">' +
-    '<div class="t-head clickable" onclick="toggleGoodsCard()">' +
-      '<div class="t-head-l"><span class="t-badge">Товар</span><span class="t-title">Втрати по позиціях</span></div>' +
-      '<span class="t-arrow">v</span>' +
-    '</div>' +
-    '<div class="t-grid">' + topGoodsGrid + '</div>' +
-  '</div>';
-
   const cardsHtml = peopleList.map((p, pIdx) => {
     const isCollapsed = !!collapsedRows[pIdx];
     let gridHtml = '';
+    const pLosses = [];
 
     goodsList.forEach(g => {
       const c = g.colIdx;
-      const cnt = Number(fullMatrix[p.rowIdx][c]) || 0;
+      const qty = Number(fullMatrix[p.rowIdx][c]) || 0;
       const rem = remMap[c] || 0;
 
-      if (!canEdit && cnt === 0) return;
-      if (canEdit && cnt === 0 && rem === 0) return;
+      if (!canEdit && qty === 0) return;
+      if (canEdit && qty === 0 && rem === 0) return;
+
+      const lossVal = getPersonLoss(pIdx, c, qty);
+      if (lossVal > 0) pLosses.push(g.name + ' (' + lossVal + ')');
 
       const qtyCtrl = canEdit
         ? '<div class="pm-btns">' +
-            '<button class="pm-btn" onclick="event.stopPropagation();adjPersonQty(' + pIdx + ',' + c + ',-1)"' + (cnt <= 0 ? ' disabled' : '') + '>-</button>' +
-            '<span class="t-fact">' + cnt + '</span>' +
+            '<button class="pm-btn" onclick="event.stopPropagation();adjPersonQty(' + pIdx + ',' + c + ',-1)"' + (qty <= 0 ? ' disabled' : '') + '>-</button>' +
+            '<input type="number" class="qty-in" min="0" max="' + (qty + rem) + '" inputmode="numeric" value="' + qty + '" onclick="event.stopPropagation()" onchange="setPersonQty(' + pIdx + ',' + c + ',this.value)">' +
             '<button class="pm-btn" onclick="event.stopPropagation();adjPersonQty(' + pIdx + ',' + c + ',1)"' + (rem <= 0 ? ' disabled' : '') + '>+</button>' +
           '</div>'
-        : '<span class="t-fact">' + cnt + '</span>';
+        : '<span class="t-init">' + qty + '</span>';
 
-      gridHtml += '<div class="t-cell"><span class="t-lbl">' + g.name + '</span><div class="pm-row">' + qtyCtrl + '</div></div>';
+      const lossCtrl = canEdit
+        ? '<div class="pm-btns">' +
+            '<button class="pm-btn" onclick="event.stopPropagation();adjPersonLoss(' + pIdx + ',' + c + ',-1)"' + (lossVal <= 0 ? ' disabled' : '') + '>-</button>' +
+            '<input type="number" class="loss-in' + (lossVal > 0 ? ' has-val' : '') + '" min="0" max="' + qty + '" inputmode="numeric" value="' + lossVal + '" onclick="event.stopPropagation()" onchange="setPersonLoss(' + pIdx + ',' + c + ',this.value)">' +
+            '<button class="pm-btn" onclick="event.stopPropagation();adjPersonLoss(' + pIdx + ',' + c + ',1)"' + (lossVal >= qty ? ' disabled' : '') + '>+</button>' +
+          '</div>'
+        : '<span class="t-fact' + (lossVal > 0 ? ' loss' : '') + '">' + lossVal + '</span>';
+
+      gridHtml += '<div class="t-cell">' +
+        '<span class="t-lbl">' + g.name + '</span>' +
+        '<div class="pm-row">' +
+          '<div class="col-grp" style="margin-right:6px"><span class="sub-lbl">Кількість</span>' + qtyCtrl + '</div>' +
+          '<div class="col-grp"><span class="sub-lbl">Втрати</span>' + lossCtrl + '</div>' +
+        '</div>' +
+      '</div>';
     });
 
-    return '<div class="t-card' + (isCollapsed ? ' collapsed' : '') + '">' +
+    const hasLoss = pLosses.length > 0;
+    const lossBox = hasLoss ? '<div class="t-loss-box">Втрачено: ' + pLosses.join(', ') + '</div>' : '';
+
+    return '<div class="t-card' + (isCollapsed ? ' collapsed' : '') + (hasLoss ? ' has-loss' : '') + '">' +
       '<div class="t-head clickable" onclick="toggleTripCard(' + pIdx + ')">' +
         '<div class="t-head-l"><span class="t-badge">' + p.num + '</span><span class="t-title">' + p.name + '</span></div>' +
         '<span class="t-arrow">v</span>' +
       '</div>' +
       (gridHtml ? '<div class="t-grid">' + gridHtml + '</div>' : '<div class="t-lbl t-empty">Немає розподілених товарів</div>') +
+      lossBox +
     '</div>';
   }).join('');
 
   let lossGrid = '';
   goodsList.forEach(g => {
-    const cnt = Number(manualLosses[g.colIdx]) || 0;
+    const cnt = Number(totalsMap[g.colIdx]) || 0;
     if (cnt > 0) lossGrid += '<div class="t-cell"><span class="t-lbl">' + g.name + '</span><span class="t-fact loss">' + cnt + '</span></div>';
   });
   const lossCard = '<div class="t-card' + (lossGrid ? ' has-loss' : '') + '">' +
@@ -185,7 +179,7 @@ function renderTrip() {
 
   let stockGrid = '';
   goodsList.forEach(g => {
-    const lossCnt = Number(manualLosses[g.colIdx]) || 0;
+    const lossCnt = Number(totalsMap[g.colIdx]) || 0;
     const stockCnt = Math.max(0, g.qty - lossCnt);
     if (stockCnt > 0) stockGrid += '<div class="t-cell"><span class="t-lbl">' + g.name + '</span><span class="t-fact">' + stockCnt + '</span></div>';
   });
@@ -194,5 +188,5 @@ function renderTrip() {
     (stockGrid ? '<div class="t-grid">' + stockGrid + '</div>' : '<div class="t-lbl t-empty">На складі порожньо</div>') +
   '</div>';
 
-  el.innerHTML = topGoodsCard + cardsHtml + lossCard + stockCard;
+  el.innerHTML = cardsHtml + lossCard + stockCard;
 }

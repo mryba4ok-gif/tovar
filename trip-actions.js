@@ -47,7 +47,8 @@ async function distributeAndSend() {
   try {
     await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'saveMatrix', matrix: blockMatrix }) });
     isDF = false;
-    manualLosses = {};
+    personLosses = {};
+    localStorage.removeItem('tripPersonLosses');
     localStorage.setItem('inDF', 'false');
     localStorage.setItem('activeTab', 'trip');
     setTimeout(() => location.reload(), 1500);
@@ -60,17 +61,12 @@ async function distributeAndSend() {
 
 async function finTrip() {
   if (closedTripDate) return;
-  const remMap = getUnassignedMap();
-  const remList = goodsList.filter(g => (remMap[g.colIdx] || 0) > 0);
-  const msg = remList.length > 0
-    ? 'Увага! Залишився нерозподілений товар (' + remList.map(g => g.name + ': ' + remMap[g.colIdx]).join(', ') + '). Все одно закінчити введення і зберегти?'
-    : 'Закінчити введення і записати фінальні дані (разом із рядками «Втрачено» та «Склад») у таблицю?';
-  if (!confirm(msg)) return;
+  if (!confirm('Закінчити введення і записати фінальні дані (разом із рядками «Втрачено» та «Склад») у таблицю?')) return;
 
   const btn = $('dFinBtn');
   if (btn) { btn.disabled = true; btn.innerText = 'Збереження...'; }
 
-  syncManualLosses();
+  const totalsMap = getTotalLossesMap();
   const colsCount = Math.max(2, ...goodsList.map(g => g.colIdx + 1));
 
   const r1 = new Array(colsCount).fill('');
@@ -91,7 +87,7 @@ async function finTrip() {
   const stockRow = new Array(colsCount).fill(0); stockRow[0] = ''; stockRow[1] = 'Склад';
 
   goodsList.forEach(g => {
-    const colLoss = Math.min(g.qty, Math.max(0, Number(manualLosses[g.colIdx]) || 0));
+    const colLoss = Math.min(g.qty, Math.max(0, Number(totalsMap[g.colIdx]) || 0));
     lossRow[g.colIdx] = colLoss;
     stockRow[g.colIdx] = Math.max(0, g.qty - colLoss);
   });
@@ -170,6 +166,7 @@ async function startNewTrip() {
     localStorage.removeItem('inF');
     localStorage.removeItem('inPF');
     localStorage.removeItem('inDF');
+    localStorage.removeItem('tripPersonLosses');
     localStorage.setItem('activeTab', 'goods');
     setTimeout(() => location.reload(), 1500);
   } catch (e) {

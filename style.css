@@ -64,15 +64,23 @@ button { border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
 
 .t-card.goods-summary-card { border: 1px solid #b6d4fe; background: #f8fbff; margin-bottom: 4px; }
 .t-card.goods-summary-card .t-head { border-bottom-color: #cfe2ff; }
-.loss-in { width: 46px; padding: 3px 2px; text-align: center; font-weight: 700; font-size: 14px; border: 1px solid #ced4da; border-radius: 6px; background: #fff; color: #1c1e21; }
+
+.col-grp { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sub-lbl { font-size: 9px; color: #6c757d; text-transform: uppercase; font-weight: 700; letter-spacing: .2px; }
+.qty-in { width: 34px; padding: 2px 1px; text-align: center; font-weight: 700; font-size: 13px; border: 1px solid #ced4da; border-radius: 5px; background: #fff; color: #1c1e21; }
+.qty-in:focus { border-color: #007bff; }
+.loss-in { width: 34px; padding: 2px 1px; text-align: center; font-weight: 700; font-size: 13px; border: 1px solid #ced4da; border-radius: 5px; background: #fff; color: #1c1e21; }
 .loss-in.has-val { color: #d93025; border-color: #f5c2c7; background: #fff5f5; }
 .loss-in:focus { border-color: #007bff; }
+#tripList .pm-btn { width: 22px; height: 24px; font-size: 14px; }
+#tripList .pm-btns { gap: 2px; }
 
 .t-card.has-loss { border: 1.5px solid #f5c2c7; background: #fff5f5; }
 .t-card.has-loss .t-head { background: #ffe5e5; margin: -12px -14px 0; padding: 10px 14px; border-radius: 9px 9px 0 0; border-bottom-color: #f5c2c7; }
 .t-card.has-loss.collapsed .t-head { border-radius: 9px; border-bottom: none; }
 .t-card.has-loss .t-title { color: #b02a37; }
 .t-card.has-loss .t-badge { background: #f8d7da; color: #842029; }
+.t-loss-box { background: #ffe5e5; border: 1px solid #f5c2c7; color: #b02a37; padding: 7px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1.4; }
 
 .t-card.stock-card { border: 1px solid #ffe69c; background: #fffdf5; }
 .t-card.stock-card .t-badge { background: #fff3cd; color: #856404; }

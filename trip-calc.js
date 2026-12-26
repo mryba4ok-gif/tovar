@@ -1,15 +1,9 @@
 let isDF = localStorage.getItem('inDF') === 'true';
 let collapsedRows = {};
-let goodsCardCollapsed = false;
-let manualLosses = {};
+let personLosses = JSON.parse(localStorage.getItem('tripPersonLosses') || '{}');
 let isHistoryMode = false;
 let selectedHistoryIdx = null;
 let histCollapsed = {};
-
-function toggleGoodsCard() {
-  goodsCardCollapsed = !goodsCardCollapsed;
-  renderTrip();
-}
 
 function toggleTripCard(idx) {
   collapsedRows[idx] = !collapsedRows[idx];
@@ -72,23 +66,6 @@ function resTrip() {
   renderTrip();
 }
 
-function syncManualLosses() {
-  if (!goodsList.length) return;
-  let lossRowIdx = -1;
-  for (let r = blockStartIdx + 3; r <= blockEndIdx; r++) {
-    if (String(fullMatrix[r][1] || '').trim() === 'Втрачено') {
-      lossRowIdx = r;
-      break;
-    }
-  }
-  goodsList.forEach(g => {
-    if (manualLosses[g.colIdx] === undefined) {
-      const sheetVal = lossRowIdx !== -1 ? (Number(fullMatrix[lossRowIdx][g.colIdx]) || 0) : 0;
-      manualLosses[g.colIdx] = Math.min(g.qty, Math.max(0, sheetVal));
-    }
-  });
-}
-
 function getUnassignedMap() {
   const rem = {};
   goodsList.forEach(g => {
@@ -107,32 +84,77 @@ function adjPersonQty(pIdx, colIdx, delta) {
   const next = cur + delta;
   if (next < 0 || (delta > 0 && (remMap[colIdx] || 0) <= 0)) return;
   fullMatrix[p.rowIdx][colIdx] = next;
+  if (personLosses[pIdx] && (Number(personLosses[pIdx][colIdx]) || 0) > next) {
+    personLosses[pIdx][colIdx] = next;
+    localStorage.setItem('tripPersonLosses', JSON.stringify(personLosses));
+  }
   renderTrip();
 }
 
-function adjGoodLoss(colIdx, delta) {
+function setPersonQty(pIdx, colIdx, rawVal) {
   if (isDF || closedTripDate) return;
-  const g = goodsList.find(item => item.colIdx === colIdx);
-  if (!g) return;
-  syncManualLosses();
-  const cur = Number(manualLosses[colIdx]) || 0;
-  const next = Math.min(g.qty, Math.max(0, cur + delta));
-  if (next === cur) return;
-  manualLosses[colIdx] = next;
-  renderTrip();
-}
-
-function setGoodLoss(colIdx, rawVal) {
-  if (isDF || closedTripDate) return;
-  const g = goodsList.find(item => item.colIdx === colIdx);
-  if (!g) return;
-  syncManualLosses();
+  const p = peopleList[pIdx]; if (!p) return;
+  const remMap = getUnassignedMap();
+  const cur = Number(fullMatrix[p.rowIdx][colIdx]) || 0;
+  const maxAllowed = cur + (remMap[colIdx] || 0);
   let val = parseInt(String(rawVal).replace(/\D/g, ''), 10);
   if (isNaN(val)) val = 0;
-  if (val > g.qty) val = g.qty;
+  if (val > maxAllowed) val = maxAllowed;
   if (val < 0) val = 0;
-  manualLosses[colIdx] = val;
+  fullMatrix[p.rowIdx][colIdx] = val;
+  if (personLosses[pIdx] && (Number(personLosses[pIdx][colIdx]) || 0) > val) {
+    personLosses[pIdx][colIdx] = val;
+    localStorage.setItem('tripPersonLosses', JSON.stringify(personLosses));
+  }
   renderTrip();
+}
+
+function getPersonLoss(pIdx, colIdx, maxQty) {
+  if (!personLosses[pIdx]) personLosses[pIdx] = {};
+  let val = Number(personLosses[pIdx][colIdx]) || 0;
+  if (val > maxQty) val = maxQty;
+  if (val < 0) val = 0;
+  return val;
+}
+
+function adjPersonLoss(pIdx, colIdx, delta) {
+  if (isDF || closedTripDate) return;
+  const p = peopleList[pIdx]; if (!p) return;
+  const maxQty = Number(fullMatrix[p.rowIdx][colIdx]) || 0;
+  const cur = getPersonLoss(pIdx, colIdx, maxQty);
+  const next = Math.min(maxQty, Math.max(0, cur + delta));
+  if (next === cur) return;
+  if (!personLosses[pIdx]) personLosses[pIdx] = {};
+  personLosses[pIdx][colIdx] = next;
+  localStorage.setItem('tripPersonLosses', JSON.stringify(personLosses));
+  renderTrip();
+}
+
+function setPersonLoss(pIdx, colIdx, rawVal) {
+  if (isDF || closedTripDate) return;
+  const p = peopleList[pIdx]; if (!p) return;
+  const maxQty = Number(fullMatrix[p.rowIdx][colIdx]) || 0;
+  let val = parseInt(String(rawVal).replace(/\D/g, ''), 10);
+  if (isNaN(val)) val = 0;
+  if (val > maxQty) val = maxQty;
+  if (val < 0) val = 0;
+  if (!personLosses[pIdx]) personLosses[pIdx] = {};
+  personLosses[pIdx][colIdx] = val;
+  localStorage.setItem('tripPersonLosses', JSON.stringify(personLosses));
+  renderTrip();
+}
+
+function getTotalLossesMap() {
+  const totals = {};
+  goodsList.forEach(g => {
+    let sum = 0;
+    peopleList.forEach((p, pIdx) => {
+      const maxQty = Number(fullMatrix[p.rowIdx][g.colIdx]) || 0;
+      sum += getPersonLoss(pIdx, g.colIdx, maxQty);
+    });
+    totals[g.colIdx] = sum;
+  });
+  return totals;
 }
 
 function parseAllHistoryTrips() {
