@@ -103,3 +103,8 @@ button { border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
 .eb { background: #eee; color: #444; padding: 9px 10px; font-size: 13px; }
 .sb { background: #007bff; color: #fff; padding: 9px 11px; font-size: 13px; }
 .hid { display: none !important; }
+
+.sug-box { display: flex; flex-wrap: wrap; gap: 6px; max-height: 115px; overflow-y: auto; padding-top: 2px; }
+.sug-chip { background: #e7f1ff; color: #0056b3; border: 1px solid #b6d4fe; padding: 5px 10px; border-radius: 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sug-chip:active { background: #cfe2ff; }
+

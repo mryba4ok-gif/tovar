@@ -2,6 +2,57 @@ let peopleList = [];
 let editPersonRow = null, pTimerP = null;
 let isPF = localStorage.getItem('inPF') === 'true';
 
+function getHistoryNames() {
+  const unique = new Set();
+  const currentNames = new Set(peopleList.map(p => p.name.toLowerCase()));
+  if (!fullMatrix || !fullMatrix.length) return [];
+
+  for (let r = 0; r < fullMatrix.length; r++) {
+    const colA = String(fullMatrix[r][0] || '').trim();
+    const colB = String(fullMatrix[r][1] || '').trim();
+    if (!colB || colB === 'Загальна кількість' || colB === 'Втрачено' || colB === 'Склад') continue;
+    if (/^\d+$/.test(colA) && !currentNames.has(colB.toLowerCase())) {
+      unique.add(colB);
+    }
+  }
+  return Array.from(unique);
+}
+
+function renderNameSuggestions() {
+  const box = $('pSuggestions');
+  if (!box) return;
+  if (isPF || closedTripDate || editPersonRow) {
+    box.classList.add('hid');
+    return;
+  }
+  const query = ($('pNameIn').value || '').trim().toLowerCase();
+  const allNames = getHistoryNames();
+  const filtered = query
+    ? allNames.filter(nm => nm.toLowerCase().includes(query))
+    : allNames;
+
+  if (!filtered.length) {
+    box.classList.add('hid');
+    return;
+  }
+
+  box.innerHTML = filtered.map(nm => {
+    const safe = nm.replace(/'/g, "\\'");
+    return '<span class="sug-chip" onclick="pickSuggestedName(\'' + safe + '\')">+ ' + nm + '</span>';
+  }).join('');
+  box.classList.remove('hid');
+}
+
+function pickSuggestedName(nm) {
+  $('pNameIn').value = nm;
+  savePerson();
+}
+
+if ($('pNameIn')) {
+  $('pNameIn').addEventListener('input', renderNameSuggestions);
+  $('pNameIn').addEventListener('focus', renderNameSuggestions);
+}
+
 function uiPeople() {
   const locked = !!closedTripDate;
   const s = !locked && !isPF;
@@ -11,6 +62,7 @@ function uiPeople() {
   $('ppBox').classList.toggle('hid', s);
   document.querySelectorAll('#peopleList .del').forEach(b => b.classList.toggle('hid', !s));
   if (!s) $('ppSum').innerText = peopleList.length;
+  renderNameSuggestions();
   if (typeof checkReadyToSend === 'function') checkReadyToSend();
 }
 
@@ -34,6 +86,7 @@ function selectPerson(idx, el) {
   $('paBtn').innerText = 'Зберегти зміни';
   $('paBtn').classList.add('sv');
   $('pcBtn').classList.remove('hid');
+  renderNameSuggestions();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -45,6 +98,7 @@ function cancelEdPerson() {
   $('paBtn').innerText = 'Додати';
   $('paBtn').classList.remove('sv');
   $('pcBtn').classList.add('hid');
+  renderNameSuggestions();
 }
 
 function parseMatrixPeople() {

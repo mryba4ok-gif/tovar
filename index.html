@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Облік поїздки</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -31,7 +31,8 @@
 
   <div id="peopleView" class="hid">
     <div id="pfBox" class="f">
-      <input id="pNameIn" placeholder="Ім'я учасника">
+      <input id="pNameIn" placeholder="Ім'я учасника" autocomplete="off">
+      <div id="pSuggestions" class="sug-box hid"></div>
       <div class="fb">
         <button id="paBtn" class="btn" onclick="savePerson()">Додати</button>
         <button id="pcBtn" class="cbtn hid" onclick="cancelEdPerson()">Скасувати</button>
@@ -109,4 +110,3 @@
 <script src="trip-history.js"></script>
 </body>
 </html>
-
