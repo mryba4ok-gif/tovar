@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Облік</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Облік поїздки</title>
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -17,29 +17,24 @@
 
   <div id="goodsView">
     <div id="fBox" class="f">
-      <input id="nIn" placeholder="Найменування">
       <div class="r">
-        <input type="number" id="wIn" step="any" min="0" inputmode="decimal" placeholder="Вага 1-ї поз.">
-        <input type="number" id="qIn" min="1" inputmode="numeric" placeholder="Кількість">
+        <input id="nIn" placeholder="Найменування (напр. Конфети (шт.))">
+        <input type="number" id="qIn" min="0" inputmode="numeric" placeholder="Кількість">
       </div>
       <div class="fb">
-        <button id="aBtn" class="btn" onclick="save()">Додати</button>
-        <button id="cBtn" class="cbtn hid" onclick="cancelEd()">Скасувати</button>
+        <button id="aBtn" class="btn" onclick="saveGood()">Додати</button>
+        <button id="cBtn" class="cbtn hid" onclick="cancelEdGood()">Скасувати</button>
       </div>
     </div>
     <div id="list" class="list"><div class="st">Завантаження...</div></div>
   </div>
 
   <div id="peopleView" class="hid">
-    <div id="tfBox" class="f">
-      <input id="tNameIn" placeholder="Ім'я">
-      <div class="r">
-        <input type="tel" id="tPhoneIn" inputmode="numeric" maxlength="12" value="38" placeholder="380XXXXXXXXX">
-        <input type="tel" id="tPassIn" inputmode="numeric" maxlength="5" placeholder="Пароль (5 цифр)">
-      </div>
+    <div id="pfBox" class="f">
+      <input id="pNameIn" placeholder="Ім'я учасника">
       <div class="fb">
-        <button id="taBtn" class="btn" onclick="savePeople()">Додати</button>
-        <button id="tcBtn" class="cbtn hid" onclick="cancelEdP()">Скасувати</button>
+        <button id="paBtn" class="btn" onclick="savePerson()">Додати</button>
+        <button id="pcBtn" class="cbtn hid" onclick="cancelEdPerson()">Скасувати</button>
       </div>
     </div>
     <div id="peopleList" class="list"><div class="st">Завантаження...</div></div>
@@ -48,19 +43,17 @@
   <div id="tripView" class="hid">
     <div id="tripRemBox" class="rem-box hid"></div>
     <div id="tripList" class="list"><div class="st">Завантаження...</div></div>
+    <div id="historyView" class="hid"></div>
   </div>
 </div>
 
 <div id="bottomBar" class="bar">
   <div class="bi">
-    <button id="finBtn" class="fin" onclick="fin()">Закінчити введення</button>
+    <button id="finBtn" class="fin" onclick="finGoods()">Закінчити введення</button>
     <div id="tBox" class="tb hid">
-      <div>
-        <div><span class="tt">Всього:</span><span id="tSum" class="ts">0</span></div>
-        <div id="tWt" class="tw"></div>
-      </div>
+      <div><span class="tt">Всього позицій:</span><span id="tSum" class="ts">0</span></div>
       <div class="ab">
-        <button class="eb" onclick="res()">Змінити</button>
+        <button id="gEditBtn" class="eb" onclick="resGoods()">Змінити</button>
         <button id="sendBtn1" class="sb hid" onclick="distributeAndSend()">Відправити</button>
       </div>
     </div>
@@ -69,13 +62,11 @@
 
 <div id="peopleBottomBar" class="bar hid">
   <div class="bi">
-    <button id="tFinBtn" class="fin" onclick="finP()">Закінчити введення</button>
-    <div id="ttBox" class="tb hid">
-      <div>
-        <div><span class="tt">Всього:</span><span id="ttSum" class="ts">0</span></div>
-      </div>
+    <button id="pFinBtn" class="fin" onclick="finPeople()">Закінчити введення</button>
+    <div id="ppBox" class="tb hid">
+      <div><span class="tt">Всього людей:</span><span id="ppSum" class="ts">0</span></div>
       <div class="ab">
-        <button class="eb" onclick="resP()">Змінити</button>
+        <button id="pEditBtn" class="eb" onclick="resPeople()">Змінити</button>
         <button id="sendBtn2" class="sb hid" onclick="distributeAndSend()">Відправити</button>
       </div>
     </div>
@@ -84,10 +75,28 @@
 
 <div id="tripDistBar" class="bar hid">
   <div class="bi">
-    <button id="dFinBtn" class="fin" onclick="finTrip()">Закінчити введення</button>
+    <div id="dStage1" class="ab">
+      <button class="eb" onclick="openMyTrips()">Мої поїздки</button>
+      <button id="dFinBtn" class="fin" style="flex:1" onclick="finTrip()">Закінчити введення</button>
+    </div>
     <div id="dDoneBox" class="tb hid">
-      <div><span class="tt">Розподіл збережено</span></div>
-      <button class="eb" onclick="resTrip()">Змінити</button>
+      <button class="eb" onclick="openMyTrips()">Мої поїздки</button>
+      <div class="ab">
+        <button class="eb" onclick="resTrip()">Змінити</button>
+        <button id="dCloseBtn" class="sb" onclick="finishTrip()">Завершити поїздку</button>
+      </div>
+    </div>
+    <div id="dClosedBox" class="tb hid">
+      <div><span class="tt closed-lbl">Завершено:<br><span id="closedDate"></span></span></div>
+      <div class="ab">
+        <button class="eb" onclick="openMyTrips()">Мої поїздки</button>
+        <button id="dReopenBtn" class="eb" onclick="reopenTrip()">Повернутися</button>
+        <button id="dNewBtn" class="fin sm-fin" onclick="startNewTrip()">Нова поїздка</button>
+      </div>
+    </div>
+    <div id="dHistoryBox" class="tb hid">
+      <div><span class="tt">Архів поїздок</span></div>
+      <button class="sb" onclick="closeMyTrips()">Назад до поїздки</button>
     </div>
   </div>
 </div>
@@ -95,7 +104,7 @@
 <script src="goods.js"></script>
 <script src="people.js"></script>
 <script src="trip-calc.js"></script>
+<script src="trip-actions.js"></script>
 <script src="trip-ui.js"></script>
 </body>
 </html>
-

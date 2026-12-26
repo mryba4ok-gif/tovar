@@ -1,8 +1,14 @@
-const URL = 'https://script.google.com/macros/s/AKfycbwo2whdUG5SCBDaKBjIoT51v5ZZZplBMWIE2mw-F74Sg4lTuFBD_CAn6fBoPi5KvZB6gQ/exec';
+const HOST = ['script', 'google', 'com'].join('.');
+const URL = 'https://' + HOST + '/macros/s/AKfycbz9fEjJ8o42xzd3EJBv7kE-b3V2R7XWQN2-9nfbQcNn9MHuUqq23jQrr305p5Goa9ML/exec';
 
+let fullMatrix = [];
+let blockStartIdx = 0;
+let blockEndIdx = -1;
+let closedTripDate = '';
 
-let items = [], eRow = null, pT = null;
-let isF = localStorage.getItem('inF') === 'true';
+let goodsList = [];
+let editGoodCol = null, pTimerG = null;
+let isGF = localStorage.getItem('inF') === 'true';
 const $ = id => document.getElementById(id);
 
 function switchTab(tab) {
@@ -18,100 +24,152 @@ function switchTab(tab) {
   if (typeof updateTripBar === 'function') updateTripBar();
 }
 
-function checkReadyToSend() {
-  const ready = isF && (typeof isPF !== 'undefined' && isPF);
-  if ($('sendBtn1')) $('sendBtn1').classList.toggle('hid', !ready);
-  if ($('sendBtn2')) $('sendBtn2').classList.toggle('hid', !ready);
+function findActiveBlockBounds() {
+  blockStartIdx = 0;
+  blockEndIdx = fullMatrix.length - 1;
+  closedTripDate = '';
+  if (!fullMatrix.length) return;
+
+  for (let i = fullMatrix.length - 1; i >= 0; i--) {
+    if (String(fullMatrix[i][1] || '').trim() === 'Загальна кількість') {
+      blockStartIdx = Math.max(0, i - 2);
+      break;
+    }
+  }
+
+  for (let j = blockStartIdx; j < fullMatrix.length; j++) {
+    if (String(fullMatrix[j][1] || '').trim() === 'Склад') {
+      blockEndIdx = j;
+      if (j + 1 < fullMatrix.length) {
+        const dt = String(fullMatrix[j + 1][0] || '').trim();
+        if (dt) closedTripDate = dt;
+      }
+      break;
+    }
+  }
 }
 
-function ui() {
-  const s = !isF;
-  if (!s && eRow) cancelEd();
+function checkReadyToSend() {
+  const locked = !!closedTripDate;
+  const ready = !locked && isGF && (typeof isPF !== 'undefined' && isPF);
+  if ($('sendBtn1')) $('sendBtn1').classList.toggle('hid', !ready);
+  if ($('sendBtn2')) $('sendBtn2').classList.toggle('hid', !ready);
+  if ($('gEditBtn')) $('gEditBtn').classList.toggle('hid', locked);
+  if ($('pEditBtn')) $('pEditBtn').classList.toggle('hid', locked);
+}
+
+function uiGoods() {
+  const locked = !!closedTripDate;
+  const s = !locked && !isGF;
+  if (!s && editGoodCol) cancelEdGood();
   $('fBox').classList.toggle('hid', !s);
   $('finBtn').classList.toggle('hid', !s);
   $('tBox').classList.toggle('hid', s);
   document.querySelectorAll('#list .del').forEach(b => b.classList.toggle('hid', !s));
-  if (!s) {
-    let q = 0, w = 0;
-    items.forEach(r => { const n = Number(r.item) || 0; q += n; w += (Number(r.weight) || 0) * n; });
-    $('tSum').innerText = q;
-    $('tWt').innerText = w > 0 ? 'Вага: ~' + (Math.round(w * 100) / 100) + ' кг' : '';
-  }
+  if (!s) $('tSum').innerText = goodsList.length;
   checkReadyToSend();
 }
 
-function fin() { isF = true; localStorage.setItem('inF', 'true'); ui(); }
-function res() { isF = false; localStorage.setItem('inF', 'false'); ui(); }
+function finGoods() { isGF = true; localStorage.setItem('inF', 'true'); uiGoods(); }
+function resGoods() { if (!closedTripDate) { isGF = false; localStorage.setItem('inF', 'false'); uiGoods(); } }
 
-function sP(i, el) {
-  if (isF) return;
-  clearTimeout(pT);
-  pT = setTimeout(() => { if (navigator.vibrate) navigator.vibrate(40); sel(i, el); }, 1000);
+function startPressG(idx, el) {
+  if (isGF || closedTripDate) return;
+  clearTimeout(pTimerG);
+  pTimerG = setTimeout(() => { if (navigator.vibrate) navigator.vibrate(40); selectGood(idx, el); }, 1000);
 }
-function cP() { clearTimeout(pT); }
+function cancelPressG() { clearTimeout(pTimerG); }
 
-function sel(i, el) {
-  const r = items[i]; if (!r) return;
-  eRow = r.row || (i + 2);
-  $('nIn').value = r.id || ''; $('wIn').value = r.weight || ''; $('qIn').value = r.item || '';
+function selectGood(idx, el) {
+  const g = goodsList[idx]; if (!g) return;
+  editGoodCol = g.col;
+  $('nIn').value = g.name;
+  $('qIn').value = g.qty;
   document.querySelectorAll('#list .card').forEach(c => c.classList.remove('sel'));
   el.classList.add('sel');
   $('fBox').classList.add('ed');
-  $('aBtn').innerText = 'Зберегти зміни'; $('aBtn').classList.add('sv');
+  $('aBtn').innerText = 'Зберегти зміни';
+  $('aBtn').classList.add('sv');
   $('cBtn').classList.remove('hid');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function cancelEd() {
-  eRow = null; $('nIn').value = ''; $('wIn').value = ''; $('qIn').value = '';
+function cancelEdGood() {
+  editGoodCol = null;
+  $('nIn').value = '';
+  $('qIn').value = '';
   document.querySelectorAll('#list .card').forEach(c => c.classList.remove('sel'));
   $('fBox').classList.remove('ed');
-  $('aBtn').innerText = 'Додати'; $('aBtn').classList.remove('sv');
+  $('aBtn').innerText = 'Додати';
+  $('aBtn').classList.remove('sv');
   $('cBtn').classList.add('hid');
 }
 
+function parseMatrixGoods() {
+  goodsList = [];
+  if (fullMatrix.length <= blockStartIdx + 2) return;
+  const rowNums = fullMatrix[blockStartIdx] || [];
+  const rowNames = fullMatrix[blockStartIdx + 1] || [];
+  const rowQtys = fullMatrix[blockStartIdx + 2] || [];
+  for (let c = 2; c < rowNames.length; c++) {
+    const nm = String(rowNames[c] || '').trim();
+    if (!nm) continue;
+    goodsList.push({
+      col: c + 1,
+      colIdx: c,
+      num: rowNums[c] || (c - 1),
+      name: nm,
+      qty: Number(rowQtys[c]) || 0
+    });
+  }
+}
+
 function renderGoods() {
-  if (!items.length) { $('list').innerHTML = '<div class="st">Порожньо</div>'; ui(); return; }
-  const h = isF ? 'hid' : '';
-  $('list').innerHTML = items.map((r, i) => {
-    const n = r.num || (i + 1);
-    const w = Number(r.weight) > 0 ? '<div class="wt">Вага: ' + r.weight + ' кг</div>' : '';
-    const nm = String(r.id || 'Без назви');
-    return '<div class="card" onmousedown="sP(' + i + ',this)" onmouseup="cP()" onmouseleave="cP()" ontouchstart="sP(' + i + ',this)" ontouchend="cP()" ontouchmove="cP()">' +
-      '<div class="cl"><div class="num">' + n + '.</div><div class="inf"><div class="nm">' + nm + '</div>' + w + '</div></div>' +
-      '<div class="cr"><div class="qty">' + (r.item || 0) + '</div><button class="del ' + h + '" onclick="del(' + (r.row || i + 2) + ',\'' + nm.replace(/'/g, "\\'") + '\')">✕</button></div>' +
+  parseMatrixGoods();
+  if (!goodsList.length) { $('list').innerHTML = '<div class="st">Немає товарів</div>'; uiGoods(); return; }
+  const h = (isGF || closedTripDate) ? 'hid' : '';
+  $('list').innerHTML = goodsList.map((g, i) => {
+    return '<div class="card" onmousedown="startPressG(' + i + ',this)" onmouseup="cancelPressG()" onmouseleave="cancelPressG()" ontouchstart="startPressG(' + i + ',this)" ontouchend="cancelPressG()" ontouchmove="cancelPressG()">' +
+      '<div class="cl"><div class="num">' + g.num + '.</div><div class="nm">' + g.name + '</div></div>' +
+      '<div class="cr"><div class="qty">' + g.qty + '</div><button class="del ' + h + '" onclick="delGood(' + g.col + ',\'' + g.name.replace(/'/g, "\\'") + '\')">✕</button></div>' +
     '</div>';
   }).join('');
-  ui();
+  uiGoods();
 }
 
-async function save() {
-  if (isF) return;
-  const n = $('nIn').value.trim(), w = $('wIn').value.trim(), q = $('qIn').value.trim(), b = $('aBtn');
-  if (!n || !q) return alert('Заповніть поля!');
+async function saveGood() {
+  if (isGF || closedTripDate) return;
+  const nm = $('nIn').value.trim(), q = $('qIn').value.trim(), b = $('aBtn');
+  if (!nm || q === '') return alert('Заповніть назву та кількість!');
   b.disabled = true; b.innerText = 'Збереження...';
-  const d = eRow ? { action: 'edit', row: Number(eRow), id: n, weight: w !== '' ? Number(w) : '', item: Number(q) } : { id: n, weight: w !== '' ? Number(w) : '', item: Number(q) };
+  const payload = editGoodCol
+    ? { action: 'editGood', col: editGoodCol, name: nm, qty: Number(q) }
+    : { action: 'addGood', name: nm, qty: Number(q) };
   try {
-    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) });
-    cancelEd(); setTimeout(() => location.reload(), 1500);
-  } catch (e) { alert('Помилка'); b.disabled = false; b.innerText = eRow ? 'Зберегти зміни' : 'Додати'; }
+    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    cancelEdGood();
+    setTimeout(() => location.reload(), 1500);
+  } catch (e) {
+    alert('Помилка збереження');
+    b.disabled = false;
+    b.innerText = editGoodCol ? 'Зберегти зміни' : 'Додати';
+  }
 }
 
-async function del(row, nm) {
-  if (isF || !confirm('Видалити «' + nm + '»?')) return;
+async function delGood(col, nm) {
+  if (isGF || closedTripDate || !confirm('Видалити товар «' + nm + '»?')) return;
   try {
-    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'delete', row: Number(row), id: nm }) });
+    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'deleteGood', col: col }) });
     setTimeout(() => location.reload(), 1500);
-  } catch (e) { alert('Помилка'); }
+  } catch (e) { alert('Помилка видалення'); }
 }
 
 async function loadAll() {
   try {
     const r = await fetch(URL);
     const data = await r.json();
-    items = Array.isArray(data) ? data : (data.items || []);
-    peopleData = data.trip || { headers: [], rows: [] };
-    distData = data.dist || { headers: [], rows: [] };
+    fullMatrix = data.matrix || [];
+    findActiveBlockBounds();
     renderGoods();
     if (typeof renderPeople === 'function') renderPeople();
     if (typeof renderTrip === 'function') renderTrip();
@@ -123,5 +181,5 @@ async function loadAll() {
 }
 
 switchTab(localStorage.getItem('activeTab') || 'goods');
-ui();
+uiGoods();
 loadAll();

@@ -1,124 +1,105 @@
-let peopleData = { headers: [], rows: [] }, ePeopleRow = null, ptT = null;
+let peopleList = [];
+let editPersonRow = null, pTimerP = null;
 let isPF = localStorage.getItem('inPF') === 'true';
 
-$('tPhoneIn').addEventListener('input', function() {
-  let d = this.value.replace(/\D/g, '');
-  if (!d.startsWith('38')) d = '38' + d.replace(/^3?8?/, '');
-  this.value = d.slice(0, 12);
-});
-
-$('tPassIn').addEventListener('input', function() {
-  this.value = this.value.replace(/\D/g, '').slice(0, 5);
-});
-
-function uiP() {
-  const s = !isPF;
-  if (!s && ePeopleRow) cancelEdP();
-  $('tfBox').classList.toggle('hid', !s);
-  $('tFinBtn').classList.toggle('hid', !s);
-  $('ttBox').classList.toggle('hid', s);
+function uiPeople() {
+  const locked = !!closedTripDate;
+  const s = !locked && !isPF;
+  if (!s && editPersonRow) cancelEdPerson();
+  $('pfBox').classList.toggle('hid', !s);
+  $('pFinBtn').classList.toggle('hid', !s);
+  $('ppBox').classList.toggle('hid', s);
   document.querySelectorAll('#peopleList .del').forEach(b => b.classList.toggle('hid', !s));
-  if (!s) {
-    $('ttSum').innerText = (peopleData.rows ? peopleData.rows.length : 0);
-  }
+  if (!s) $('ppSum').innerText = peopleList.length;
   if (typeof checkReadyToSend === 'function') checkReadyToSend();
 }
 
-function finP() { isPF = true; localStorage.setItem('inPF', 'true'); uiP(); }
-function resP() { isPF = false; localStorage.setItem('inPF', 'false'); uiP(); }
+function finPeople() { isPF = true; localStorage.setItem('inPF', 'true'); uiPeople(); }
+function resPeople() { if (!closedTripDate) { isPF = false; localStorage.setItem('inPF', 'false'); uiPeople(); } }
 
-function sPP(i, el) {
-  if (isPF) return;
-  clearTimeout(ptT);
-  ptT = setTimeout(() => { if (navigator.vibrate) navigator.vibrate(40); selP(i, el); }, 1000);
+function startPressP(idx, el) {
+  if (isPF || closedTripDate) return;
+  clearTimeout(pTimerP);
+  pTimerP = setTimeout(() => { if (navigator.vibrate) navigator.vibrate(40); selectPerson(idx, el); }, 1000);
 }
-function cPP() { clearTimeout(ptT); }
+function cancelPressP() { clearTimeout(pTimerP); }
 
-function selP(i, el) {
-  const obj = peopleData.rows[i]; if (!obj) return;
-  const r = Array.isArray(obj) ? obj : obj.vals;
-  ePeopleRow = obj.row || (i + 2);
-  $('tNameIn').value = r[1] || '';
-  let ph = String(r[2] || '38').replace(/\D/g, '');
-  if (!ph.startsWith('38')) ph = '38' + ph;
-  $('tPhoneIn').value = ph.slice(0, 12);
-  $('tPassIn').value = String(r[3] || '').replace(/\D/g, '').slice(0, 5);
-  document.querySelectorAll('#peopleList .t-card').forEach(c => c.classList.remove('sel'));
+function selectPerson(idx, el) {
+  const p = peopleList[idx]; if (!p) return;
+  editPersonRow = p.row;
+  $('pNameIn').value = p.name;
+  document.querySelectorAll('#peopleList .card').forEach(c => c.classList.remove('sel'));
   el.classList.add('sel');
-  $('tfBox').classList.add('ed');
-  $('taBtn').innerText = 'Зберегти зміни'; $('taBtn').classList.add('sv');
-  $('tcBtn').classList.remove('hid');
+  $('pfBox').classList.add('ed');
+  $('paBtn').innerText = 'Зберегти зміни';
+  $('paBtn').classList.add('sv');
+  $('pcBtn').classList.remove('hid');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function cancelEdP() {
-  ePeopleRow = null; $('tNameIn').value = ''; $('tPhoneIn').value = '38'; $('tPassIn').value = '';
-  document.querySelectorAll('#peopleList .t-card').forEach(c => c.classList.remove('sel'));
-  $('tfBox').classList.remove('ed');
-  $('taBtn').innerText = 'Додати'; $('taBtn').classList.remove('sv');
-  $('tcBtn').classList.add('hid');
+function cancelEdPerson() {
+  editPersonRow = null;
+  $('pNameIn').value = '';
+  document.querySelectorAll('#peopleList .card').forEach(c => c.classList.remove('sel'));
+  $('pfBox').classList.remove('ed');
+  $('paBtn').innerText = 'Додати';
+  $('paBtn').classList.remove('sv');
+  $('pcBtn').classList.add('hid');
+}
+
+function parseMatrixPeople() {
+  peopleList = [];
+  if (fullMatrix.length <= blockStartIdx + 3) return;
+  for (let r = blockStartIdx + 3; r <= blockEndIdx; r++) {
+    const nm = String(fullMatrix[r][1] || '').trim();
+    if (!nm || nm === 'Втрачено' || nm === 'Склад') continue;
+    peopleList.push({
+      row: r + 1,
+      rowIdx: r,
+      num: fullMatrix[r][0] || (peopleList.length + 1),
+      name: nm
+    });
+  }
 }
 
 function renderPeople() {
-  const el = $('peopleList');
-  if (!peopleData.rows || !peopleData.rows.length) {
-    el.innerHTML = '<div class="st">На Листі 2 поки немає даних</div>';
-    uiP();
-    return;
-  }
-  const h = isPF ? 'hid' : '';
-  el.innerHTML = peopleData.rows.map((obj, rIdx) => {
-    const row = Array.isArray(obj) ? obj : obj.vals;
-    const realRow = obj.row || (rIdx + 2);
-    const numVal = (row[0] !== "" && row[0] !== null && row[0] !== undefined) ? row[0] : (rIdx + 1);
-    const titleVal = (row[1] !== "" && row[1] !== null && row[1] !== undefined) ? String(row[1]) : 'Без імені';
-    
-    let gridHtml = '';
-    for (let i = 2; i < row.length; i++) {
-      if (row[i] === "" || row[i] === null || row[i] === undefined) continue;
-      const lbl = (peopleData.headers[i] || ('Поле ' + (i + 1))).trim();
-      const isRight = (i === row.length - 1 || lbl.toLowerCase().includes('парол'));
-      gridHtml += '<div class="t-cell' + (isRight ? ' t-right' : '') + '">' +
-        '<span class="t-lbl">' + lbl + '</span><span class="t-val">' + row[i] + '</span>' +
-      '</div>';
-    }
-
-    return '<div class="t-card" onmousedown="sPP(' + rIdx + ',this)" onmouseup="cPP()" onmouseleave="cPP()" ontouchstart="sPP(' + rIdx + ',this)" ontouchend="cPP()" ontouchmove="cPP()">' +
-      '<div class="t-head"><div class="t-head-l"><span class="t-badge">' + numVal + '</span><span class="t-title">' + titleVal + '</span></div>' +
-      '<button class="del ' + h + '" onclick="delPeople(' + realRow + ',\'' + titleVal.replace(/'/g, "\\'") + '\')">✕</button></div>' +
-      (gridHtml ? '<div class="t-grid">' + gridHtml + '</div>' : '') +
+  parseMatrixPeople();
+  if (!peopleList.length) { $('peopleList').innerHTML = '<div class="st">Немає учасників</div>'; uiPeople(); return; }
+  const h = (isPF || closedTripDate) ? 'hid' : '';
+  $('peopleList').innerHTML = peopleList.map((p, i) => {
+    return '<div class="card" onmousedown="startPressP(' + i + ',this)" onmouseup="cancelPressP()" onmouseleave="cancelPressP()" ontouchstart="startPressP(' + i + ',this)" ontouchend="cancelPressP()" ontouchmove="cancelPressP()">' +
+      '<div class="cl"><div class="num">' + p.num + '.</div><div class="nm">' + p.name + '</div></div>' +
+      '<div class="cr"><button class="del ' + h + '" onclick="delPerson(' + p.row + ',\'' + p.name.replace(/'/g, "\\'") + '\')">✕</button></div>' +
     '</div>';
   }).join('');
-  uiP();
+  uiPeople();
 }
 
-async function savePeople() {
-  if (isPF) return;
-  const nm = $('tNameIn').value.trim();
-  const ph = $('tPhoneIn').value.trim();
-  const ps = $('tPassIn').value.trim();
-  const b = $('taBtn');
-
+async function savePerson() {
+  if (isPF || closedTripDate) return;
+  const nm = $('pNameIn').value.trim(), b = $('paBtn');
   if (!nm) return alert("Введіть ім'я!");
-  if (!/^38\d{10}$/.test(ph)) return alert('Телефон має починатися з 38 і містити 12 цифр!');
-  if (!/^\d{5}$/.test(ps)) return alert('Пароль має містити рівно 5 цифр!');
-
   b.disabled = true; b.innerText = 'Збереження...';
-  const d = ePeopleRow
-    ? { sheet: 'trip', action: 'edit', row: Number(ePeopleRow), name: nm, phone: ph, pass: ps }
-    : { sheet: 'trip', name: nm, phone: ph, pass: ps };
+  const payload = editPersonRow
+    ? { action: 'editPerson', row: editPersonRow, name: nm }
+    : { action: 'addPerson', name: nm };
   try {
-    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) });
-    cancelEdP(); setTimeout(() => location.reload(), 1500);
-  } catch (e) { alert('Помилка'); b.disabled = false; b.innerText = ePeopleRow ? 'Зберегти зміни' : 'Додати'; }
-}
-
-async function delPeople(row, nm) {
-  if (isPF || !confirm('Видалити запис «' + nm + '»?')) return;
-  try {
-    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ sheet: 'trip', action: 'delete', row: Number(row) }) });
+    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    cancelEdPerson();
     setTimeout(() => location.reload(), 1500);
-  } catch (e) { alert('Помилка'); }
+  } catch (e) {
+    alert('Помилка збереження');
+    b.disabled = false;
+    b.innerText = editPersonRow ? 'Зберегти зміни' : 'Додати';
+  }
 }
 
-uiP();
+async function delPerson(row, nm) {
+  if (isPF || closedTripDate || !confirm('Видалити «' + nm + '»?')) return;
+  try {
+    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'deletePerson', row: row }) });
+    setTimeout(() => location.reload(), 1500);
+  } catch (e) { alert('Помилка видалення'); }
+}
+
+uiPeople();
