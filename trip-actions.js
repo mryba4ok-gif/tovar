@@ -28,13 +28,65 @@ async function distributeAndSend() {
     return row;
   });
 
-  goodsList.forEach((g, gIdx) => {
+  // 1. Визначаємо цільову загальну кількість штук на кожну людину (напр. 7 або 6)
+  const totalAllItems = goodsList.reduce((acc, g) => acc + g.qty, 0);
+  const baseTotal = Math.floor(totalAllItems / N);
+  let extraPeople = totalAllItems % N;
+
+  const targetTotals = new Array(N).fill(baseTotal);
+  if (extraPeople > 0) {
+    targetTotals[0] += 1; // Перше ім'я завжди має максимальну квоту (напр. 7, якщо в інших 7 або 6)
+    extraPeople -= 1;
+    const otherIndices = [];
+    for (let p = 1; p < N; p++) otherIndices.push(p);
+    for (let i = otherIndices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [otherIndices[i], otherIndices[j]] = [otherIndices[j], otherIndices[i]];
+    }
+    for (let k = 0; k < extraPeople; k++) {
+      targetTotals[otherIndices[k]] += 1;
+    }
+  }
+
+  // 2. Розкладаємо кожен товар: спочатку цілу частину, а залишок випадково тим, у кого ще є вільна квота
+  const currentTotals = new Array(N).fill(0);
+  const sortedGoods = [...goodsList].sort((a, b) => b.qty - a.qty);
+
+  sortedGoods.forEach(g => {
     const base = Math.floor(g.qty / N);
-    const rem = g.qty % N;
-    for (let p = 0; p < N; p++) personRows[p][g.colIdx] = base;
-    for (let r = 0; r < rem; r++) {
-      const pIdx = (gIdx + r) % N;
-      personRows[pIdx][g.colIdx] += 1;
+    let rem = g.qty % N;
+
+    for (let p = 0; p < N; p++) {
+      personRows[p][g.colIdx] = base;
+      currentTotals[p] += base;
+    }
+
+    const usedForThisGood = new Set();
+    while (rem > 0) {
+      let candidates = [];
+      for (let p = 0; p < N; p++) {
+        if (!usedForThisGood.has(p) && currentTotals[p] < targetTotals[p]) {
+          candidates.push(p);
+        }
+      }
+      if (!candidates.length) {
+        for (let p = 0; p < N; p++) {
+          if (!usedForThisGood.has(p)) candidates.push(p);
+        }
+      }
+      // Обираємо випадкового кандидата серед тих, кому найбільше не вистачає до своєї квоти
+      let maxDeficit = -Infinity;
+      candidates.forEach(p => {
+        const def = targetTotals[p] - currentTotals[p];
+        if (def > maxDeficit) maxDeficit = def;
+      });
+      const bestCandidates = candidates.filter(p => (targetTotals[p] - currentTotals[p]) === maxDeficit);
+      const chosen = bestCandidates[Math.floor(Math.random() * bestCandidates.length)];
+
+      personRows[chosen][g.colIdx] += 1;
+      currentTotals[chosen] += 1;
+      usedForThisGood.add(chosen);
+      rem -= 1;
     }
   });
 

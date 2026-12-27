@@ -33,10 +33,11 @@ function renderHistoryView() {
   const peopleHtml = t.people.map((p, pIdx) => {
     const isCol = !!histCollapsed[pIdx];
     const pLosses = [];
+    let pSum = 0;
 
     const itemsHtml = t.goods.map(g => {
       const parsed = parseCellData(p.row[g.colIdx]);
-      if (parsed.qty === 0 && parsed.loss === 0) return '';
+      pSum += parsed.qty;
       if (parsed.loss > 0) pLosses.push(g.name + ' (' + parsed.loss + ')');
 
       return '<div class="t-cell">' +
@@ -49,25 +50,24 @@ function renderHistoryView() {
     }).join('');
 
     const hasLoss = pLosses.length > 0;
+    const isFirst = (pIdx === 0 && !hasLoss);
     const lossBox = hasLoss ? '<div class="t-loss-box">Втрачено: ' + pLosses.join(', ') + '</div>' : '';
 
-    return '<div class="t-card' + (isCol ? ' collapsed' : '') + (hasLoss ? ' has-loss' : '') + '" style="margin-bottom:8px">' +
+    return '<div class="t-card' + (isCol ? ' collapsed' : '') + (hasLoss ? ' has-loss' : '') + (isFirst ? ' first-person' : '') + '" style="margin-bottom:8px">' +
       '<div class="t-head clickable" onclick="toggleHistCard(' + pIdx + ')">' +
         '<div class="t-head-l"><span class="t-badge">' + p.num + '</span><span class="t-title">' + p.name + '</span></div>' +
-        '<span class="t-arrow">v</span>' +
+        '<div class="t-head-l"><span class="t-badge">' + pSum + ' шт.</span><span class="t-arrow">v</span></div>' +
       '</div>' +
       (itemsHtml ? '<div class="t-grid">' + itemsHtml + '</div>' : '<div class="t-lbl t-empty">Немає товарів</div>') +
       lossBox +
     '</div>';
   }).join('');
 
-  // Підсумкова картка "Склад" із колонками "Мінус" та "Залишок"
   let stockHtml = '';
   if (t.stockRow || t.lossRow) {
     const sCells = t.goods.map(g => {
       const lossCnt = t.lossRow ? (Number(t.lossRow[g.colIdx]) || 0) : 0;
       const stockCnt = t.stockRow ? (Number(t.stockRow[g.colIdx]) || 0) : Math.max(0, g.qty - lossCnt);
-      if (lossCnt === 0 && stockCnt === 0) return '';
 
       return '<div class="t-cell">' +
         '<span class="t-lbl">' + g.name + '</span>' +

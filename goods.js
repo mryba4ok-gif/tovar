@@ -75,7 +75,11 @@ function uiGoods() {
   $('finBtn').classList.toggle('hid', !s);
   $('tBox').classList.toggle('hid', s);
   document.querySelectorAll('#list .del').forEach(b => b.classList.toggle('hid', !s));
-  if (!s) $('tSum').innerText = goodsList.length;
+  if (!s) {
+    if ($('tSum')) $('tSum').innerText = goodsList.length;
+    const totalUnits = goodsList.reduce((acc, g) => acc + (Number(g.qty) || 0), 0);
+    if ($('tUnits')) $('tUnits').innerText = totalUnits;
+  }
   checkReadyToSend();
 }
 

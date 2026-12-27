@@ -41,14 +41,13 @@ function renderTrip() {
     const isCollapsed = !!collapsedRows[pIdx];
     let gridHtml = '';
     const pLosses = [];
+    let personSum = 0;
 
     goodsList.forEach(g => {
       const c = g.colIdx;
       const qty = parseCellData(fullMatrix[p.rowIdx][c]).qty;
       const rem = remMap[c] || 0;
-
-      if (!canEdit && qty === 0) return;
-      if (canEdit && qty === 0 && rem === 0) return;
+      personSum += qty;
 
       const lossVal = getPersonLoss(pIdx, c, qty);
       if (lossVal > 0) pLosses.push(g.name + ' (' + lossVal + ')');
@@ -79,24 +78,23 @@ function renderTrip() {
     });
 
     const hasLoss = pLosses.length > 0;
+    const isFirst = (pIdx === 0 && !hasLoss);
     const lossBox = hasLoss ? '<div class="t-loss-box">Втрачено: ' + pLosses.join(', ') + '</div>' : '';
 
-    return '<div class="t-card' + (isCollapsed ? ' collapsed' : '') + (hasLoss ? ' has-loss' : '') + '">' +
+    return '<div class="t-card' + (isCollapsed ? ' collapsed' : '') + (hasLoss ? ' has-loss' : '') + (isFirst ? ' first-person' : '') + '">' +
       '<div class="t-head clickable" onclick="toggleTripCard(' + pIdx + ')">' +
         '<div class="t-head-l"><span class="t-badge">' + p.num + '</span><span class="t-title">' + p.name + '</span></div>' +
-        '<span class="t-arrow">v</span>' +
+        '<div class="t-head-l"><span class="t-badge">' + personSum + ' шт.</span><span class="t-arrow">v</span></div>' +
       '</div>' +
-      (gridHtml ? '<div class="t-grid">' + gridHtml + '</div>' : '<div class="t-lbl t-empty">Немає розподілених товарів</div>') +
+      (gridHtml ? '<div class="t-grid">' + gridHtml + '</div>' : '<div class="t-lbl t-empty">Немає товарів</div>') +
       lossBox +
     '</div>';
   }).join('');
 
-  // Підсумкова картка "Склад" із колонками "Мінус" (втрати) та "Залишок"
   let stockGrid = '';
   goodsList.forEach(g => {
     const lossCnt = Number(totalsMap[g.colIdx]) || 0;
     const stockCnt = Math.max(0, g.qty - lossCnt);
-    if (lossCnt === 0 && stockCnt === 0) return;
 
     stockGrid += '<div class="t-cell">' +
       '<span class="t-lbl">' + g.name + '</span>' +

@@ -108,3 +108,9 @@ button { border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
 .sug-chip { background: #e7f1ff; color: #0056b3; border: 1px solid #b6d4fe; padding: 5px 10px; border-radius: 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .sug-chip:active { background: #cfe2ff; }
 
+.t-card.first-person { border: 1.5px solid #9ec5fe; background: #f0f7ff; }
+.t-card.first-person .t-head { border-bottom-color: #cfe2ff; }
+.t-card.first-person .t-title { color: #084298; }
+.t-card.first-person .t-badge { background: #0d6efd; color: #fff; }
+
+
