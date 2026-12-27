@@ -1,13 +1,22 @@
 async function distributeAndSend() {
   if (closedTripDate) return;
   if (!goodsList.length || !peopleList.length) return alert('Перевірте наявність товарів та людей!');
-  if (!confirm('Сформувати рівномірний розподіл товарів по людях і записати в таблицю?')) return;
+
+  const activeIndices = [];
+  peopleList.forEach((p, idx) => {
+    if (typeof isPersonChecked !== 'function' || isPersonChecked(p.name)) {
+      activeIndices.push(idx);
+    }
+  });
+
+  if (!activeIndices.length) return alert('Оберіть хоча б одну людину галочкою!');
+  if (!confirm('Сформувати рівномірний розподіл товарів по обраних людях (' + activeIndices.length + ') і записати в таблицю?')) return;
 
   const b1 = $('sendBtn1'), b2 = $('sendBtn2');
   if (b1) { b1.disabled = true; b1.innerText = 'Розрахунок...'; }
   if (b2) { b2.disabled = true; b2.innerText = 'Розрахунок...'; }
 
-  const N = peopleList.length;
+  const N = activeIndices.length;
   const colsCount = Math.max(2, ...goodsList.map(g => g.colIdx + 1));
 
   const r1 = new Array(colsCount).fill('');
@@ -28,14 +37,14 @@ async function distributeAndSend() {
     return row;
   });
 
-  // 1. Визначаємо цільову загальну кількість штук на кожну людину (напр. 7 або 6)
+  // 1. Цільова квота тільки для людей із галочкою
   const totalAllItems = goodsList.reduce((acc, g) => acc + g.qty, 0);
   const baseTotal = Math.floor(totalAllItems / N);
   let extraPeople = totalAllItems % N;
 
   const targetTotals = new Array(N).fill(baseTotal);
   if (extraPeople > 0) {
-    targetTotals[0] += 1; // Перше ім'я завжди має максимальну квоту (напр. 7, якщо в інших 7 або 6)
+    targetTotals[0] += 1; // Перший обраний учасник (Відповідальний) завжди має максимальну квоту
     extraPeople -= 1;
     const otherIndices = [];
     for (let p = 1; p < N; p++) otherIndices.push(p);
@@ -48,7 +57,7 @@ async function distributeAndSend() {
     }
   }
 
-  // 2. Розкладаємо кожен товар: спочатку цілу частину, а залишок випадково тим, у кого ще є вільна квота
+  // 2. Розподіл товарів по активних учасниках
   const currentTotals = new Array(N).fill(0);
   const sortedGoods = [...goodsList].sort((a, b) => b.qty - a.qty);
 
@@ -56,36 +65,37 @@ async function distributeAndSend() {
     const base = Math.floor(g.qty / N);
     let rem = g.qty % N;
 
-    for (let p = 0; p < N; p++) {
-      personRows[p][g.colIdx] = base;
-      currentTotals[p] += base;
+    for (let a = 0; a < N; a++) {
+      const realIdx = activeIndices[a];
+      personRows[realIdx][g.colIdx] = base;
+      currentTotals[a] += base;
     }
 
     const usedForThisGood = new Set();
     while (rem > 0) {
       let candidates = [];
-      for (let p = 0; p < N; p++) {
-        if (!usedForThisGood.has(p) && currentTotals[p] < targetTotals[p]) {
-          candidates.push(p);
+      for (let a = 0; a < N; a++) {
+        if (!usedForThisGood.has(a) && currentTotals[a] < targetTotals[a]) {
+          candidates.push(a);
         }
       }
       if (!candidates.length) {
-        for (let p = 0; p < N; p++) {
-          if (!usedForThisGood.has(p)) candidates.push(p);
+        for (let a = 0; a < N; a++) {
+          if (!usedForThisGood.has(a)) candidates.push(a);
         }
       }
-      // Обираємо випадкового кандидата серед тих, кому найбільше не вистачає до своєї квоти
       let maxDeficit = -Infinity;
-      candidates.forEach(p => {
-        const def = targetTotals[p] - currentTotals[p];
+      candidates.forEach(a => {
+        const def = targetTotals[a] - currentTotals[a];
         if (def > maxDeficit) maxDeficit = def;
       });
-      const bestCandidates = candidates.filter(p => (targetTotals[p] - currentTotals[p]) === maxDeficit);
-      const chosen = bestCandidates[Math.floor(Math.random() * bestCandidates.length)];
+      const bestCandidates = candidates.filter(a => (targetTotals[a] - currentTotals[a]) === maxDeficit);
+      const chosenActive = bestCandidates[Math.floor(Math.random() * bestCandidates.length)];
+      const realChosenIdx = activeIndices[chosenActive];
 
-      personRows[chosen][g.colIdx] += 1;
-      currentTotals[chosen] += 1;
-      usedForThisGood.add(chosen);
+      personRows[realChosenIdx][g.colIdx] += 1;
+      currentTotals[chosenActive] += 1;
+      usedForThisGood.add(chosenActive);
       rem -= 1;
     }
   });
@@ -225,6 +235,7 @@ async function startNewTrip() {
     localStorage.removeItem('inPF');
     localStorage.removeItem('inDF');
     localStorage.removeItem('tripPersonLosses');
+    localStorage.removeItem('uncheckedPeople');
     localStorage.setItem('activeTab', 'goods');
     setTimeout(() => location.reload(), 1500);
   } catch (e) {

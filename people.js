@@ -1,6 +1,24 @@
 let peopleList = [];
 let editPersonRow = null, pTimerP = null;
 let isPF = localStorage.getItem('inPF') === 'true';
+let uncheckedPeople = JSON.parse(localStorage.getItem('uncheckedPeople') || '{}');
+
+function isPersonChecked(name) {
+  return !uncheckedPeople[String(name).trim()];
+}
+
+function togglePersonCheck(idx) {
+  const p = peopleList[idx];
+  if (!p || closedTripDate) return;
+  const key = p.name.trim();
+  if (uncheckedPeople[key]) {
+    delete uncheckedPeople[key];
+  } else {
+    uncheckedPeople[key] = true;
+  }
+  localStorage.setItem('uncheckedPeople', JSON.stringify(uncheckedPeople));
+  renderPeople();
+}
 
 function getHistoryNames() {
   const unique = new Set();
@@ -60,8 +78,12 @@ function uiPeople() {
   $('pfBox').classList.toggle('hid', !s);
   $('pFinBtn').classList.toggle('hid', !s);
   $('ppBox').classList.toggle('hid', s);
-  document.querySelectorAll('#peopleList .del').forEach(b => b.classList.toggle('hid', !s));
-  if (!s) $('ppSum').innerText = peopleList.length;
+  document.querySelectorAll('#peopleList .del, #peopleList .mv-btn').forEach(b => b.classList.toggle('hid', !s));
+  document.querySelectorAll('#peopleList .p-chk').forEach(c => { c.disabled = locked; });
+  if (!s) {
+    const activeCount = peopleList.filter(p => isPersonChecked(p.name)).length;
+    $('ppSum').innerText = activeCount + ' / ' + peopleList.length;
+  }
   renderNameSuggestions();
   if (typeof checkReadyToSend === 'function') checkReadyToSend();
 }
@@ -120,13 +142,60 @@ function renderPeople() {
   parseMatrixPeople();
   if (!peopleList.length) { $('peopleList').innerHTML = '<div class="st">Немає учасників</div>'; uiPeople(); return; }
   const h = (isPF || closedTripDate) ? 'hid' : '';
+  const disChk = closedTripDate ? 'disabled' : '';
+
   $('peopleList').innerHTML = peopleList.map((p, i) => {
-    return '<div class="card" onmousedown="startPressP(' + i + ',this)" onmouseup="cancelPressP()" onmouseleave="cancelPressP()" ontouchstart="startPressP(' + i + ',this)" ontouchend="cancelPressP()" ontouchmove="cancelPressP()">' +
-      '<div class="cl"><div class="num">' + p.num + '.</div><div class="nm">' + p.name + '</div></div>' +
-      '<div class="cr"><button class="del ' + h + '" onclick="delPerson(' + p.row + ',\'' + p.name.replace(/'/g, "\\'") + '\')">✕</button></div>' +
+    const checked = isPersonChecked(p.name);
+    const isFirst = (i === 0);
+    const cardCls = 'card' + (isFirst ? ' resp-person' : '') + (!checked ? ' unchecked-person' : '');
+    const respBadge = isFirst ? '<span class="resp-tag">Відповідальний</span>' : '';
+
+    return '<div class="' + cardCls + '" onmousedown="startPressP(' + i + ',this)" onmouseup="cancelPressP()" onmouseleave="cancelPressP()" ontouchstart="startPressP(' + i + ',this)" ontouchend="cancelPressP()" ontouchmove="cancelPressP()">' +
+      '<div class="cl"><div class="num">' + (i + 1) + '.</div><div class="nm">' + p.name + respBadge + '</div></div>' +
+      '<div class="cr">' +
+        '<button class="mv-btn ' + h + '" onclick="event.stopPropagation();movePerson(' + i + ',-1)"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button class="mv-btn ' + h + '" onclick="event.stopPropagation();movePerson(' + i + ',1)"' + (i === peopleList.length - 1 ? ' disabled' : '') + '>↓</button>' +
+        '<button class="del ' + h + '" onclick="event.stopPropagation();delPerson(' + p.row + ',\'' + p.name.replace(/'/g, "\\'") + '\')">✕</button>' +
+        '<input type="checkbox" class="p-chk" ' + (checked ? 'checked' : '') + ' ' + disChk + ' onclick="event.stopPropagation()" onchange="togglePersonCheck(' + i + ')">' +
+      '</div>' +
     '</div>';
   }).join('');
   uiPeople();
+}
+
+async function movePerson(idx, dir) {
+  if (isPF || closedTripDate) return;
+  const targetIdx = idx + dir;
+  if (targetIdx < 0 || targetIdx >= peopleList.length) return;
+
+  const rIdx1 = peopleList[idx].rowIdx;
+  const rIdx2 = peopleList[targetIdx].rowIdx;
+
+  // Міняємо рядки в локальній матриці
+  const temp = fullMatrix[rIdx1];
+  fullMatrix[rIdx1] = fullMatrix[rIdx2];
+  fullMatrix[rIdx2] = temp;
+
+  renderPeople();
+  if (typeof renderTrip === 'function') renderTrip();
+
+  // Відправляємо новий порядок рядків людей у Google Таблицю
+  const updatedRows = peopleList.map((p, i) => {
+    const rowCopy = fullMatrix[p.rowIdx].slice();
+    rowCopy[0] = i + 1;
+    return rowCopy;
+  });
+
+  try {
+    await fetch(URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'reorderPeople', rows: updatedRows })
+    });
+  } catch (e) {
+    alert('Помилка збереження порядку');
+  }
 }
 
 async function savePerson() {
