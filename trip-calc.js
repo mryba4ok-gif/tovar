@@ -4,6 +4,7 @@ let personLosses = JSON.parse(localStorage.getItem('tripPersonLosses') || '{}');
 let isHistoryMode = false;
 let selectedHistoryIdx = null;
 let histCollapsed = {};
+let stockPressTimer = null;
 
 function toggleTripCard(idx) {
   collapsedRows[idx] = !collapsedRows[idx];
@@ -31,6 +32,72 @@ function selectHistoryTrip(idx) {
 function toggleHistCard(idx) {
   histCollapsed[idx] = !histCollapsed[idx];
   renderTrip();
+}
+
+function startStockPress(histIdx) {
+  clearTimeout(stockPressTimer);
+  stockPressTimer = setTimeout(() => {
+    if (navigator.vibrate) navigator.vibrate(40);
+    copyStockTable(histIdx);
+  }, 1000);
+}
+
+function cancelStockPress() {
+  clearTimeout(stockPressTimer);
+}
+
+async function copyStockTable(histIdx) {
+  let items = [];
+  let titleDate = '';
+
+  if (histIdx !== null && histIdx !== undefined) {
+    const trips = parseAllHistoryTrips();
+    const t = trips[histIdx];
+    if (!t) return;
+    titleDate = t.dateStr ? (' (' + t.dateStr + ')') : (' (Поїздка #' + t.index + ')');
+    items = t.goods.map(g => {
+      const minus = t.lossRow ? (Number(t.lossRow[g.colIdx]) || 0) : 0;
+      const rem = t.stockRow ? (Number(t.stockRow[g.colIdx]) || 0) : Math.max(0, g.qty - minus);
+      return { name: g.name, minus: minus, rem: rem };
+    });
+  } else {
+    const totalsMap = getTotalLossesMap();
+    titleDate = closedTripDate ? (' (' + closedTripDate + ')') : '';
+    items = goodsList.map(g => {
+      const minus = Number(totalsMap[g.colIdx]) || 0;
+      const rem = Math.max(0, g.qty - minus);
+      return { name: g.name, minus: minus, rem: rem };
+    });
+  }
+
+  if (!items.length) return alert('Склад порожній!');
+  if (!confirm('Скопіювати таблицю «Склад» у буфер обміну для відправки через месенджер?')) return;
+
+  let maxNameLen = 5;
+  items.forEach(it => { if (it.name.length > maxNameLen) maxNameLen = it.name.length; });
+  if (maxNameLen > 24) maxNameLen = 24;
+
+  const padR = (s, l) => String(s).slice(0, l).padEnd(l, ' ');
+  const padL = (s, l) => String(s).padStart(l, ' ');
+
+  const header = padR('Товар', maxNameLen) + ' | ' + padL('Мін', 3) + ' | ' + padL('Зал', 4);
+  const sep = '-'.repeat(maxNameLen) + '-+-----+-----';
+  const rows = items.map(it => padR(it.name, maxNameLen) + ' | ' + padL(it.minus, 3) + ' | ' + padL(it.rem, 4));
+
+  const text = '📦 СКЛАД' + titleDate + '\n```\n' + header + '\n' + sep + '\n' + rows.join('\n') + '\n```';
+
+  try {
+    await navigator.clipboard.writeText(text);
+    alert('Таблицю «Склад» скопійовано! Тепер вставте її у месенджер.');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    alert('Таблицю «Склад» скопійовано! Тепер вставте її у месенджер.');
+  }
 }
 
 function updateTripBar() {

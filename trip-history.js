@@ -78,8 +78,11 @@ function renderHistoryView() {
       '</div>';
     }).join('');
 
-    stockHtml = '<div class="t-card stock-card">' +
-      '<div class="t-head"><div class="t-head-l"><span class="t-badge">' + (t.people.length + 1) + '</span><span class="t-title">Склад</span></div></div>' +
+    stockHtml = '<div class="t-card stock-card" onmousedown="startStockPress(' + selectedHistoryIdx + ')" onmouseup="cancelStockPress()" onmouseleave="cancelStockPress()" ontouchstart="startStockPress(' + selectedHistoryIdx + ')" ontouchend="cancelStockPress()" ontouchmove="cancelStockPress()">' +
+      '<div class="t-head">' +
+        '<div class="t-head-l"><span class="t-badge">' + (t.people.length + 1) + '</span><span class="t-title">Склад</span></div>' +
+        '<span class="sub-lbl">Утримайте для копіювання</span>' +
+      '</div>' +
       (sCells ? '<div class="t-grid">' + sCells + '</div>' : '<div class="t-lbl t-empty">На складі порожньо</div>') +
     '</div>';
   }
