@@ -10,6 +10,24 @@ function toggleTripCard(idx) {
   renderTrip();
 }
 
+function toggleAllPeopleCards() {
+  if (isHistoryMode) {
+    if (selectedHistoryIdx === null) return;
+    const trips = parseAllHistoryTrips();
+    const t = trips[selectedHistoryIdx];
+    if (!t || !t.people.length) return;
+    const anyExpanded = t.people.some((_, idx) => !histCollapsed[idx]);
+    t.people.forEach((_, idx) => { histCollapsed[idx] = anyExpanded; });
+    renderTrip();
+    return;
+  }
+
+  if (!peopleList.length) return;
+  const anyExpanded = peopleList.some((_, idx) => !collapsedRows[idx]);
+  peopleList.forEach((_, idx) => { collapsedRows[idx] = anyExpanded; });
+  renderTrip();
+}
+
 function openMyTrips() {
   isHistoryMode = true;
   selectedHistoryIdx = null;
@@ -39,6 +57,7 @@ function updateTripBar() {
 
   if ($('tripDistBar')) $('tripDistBar').classList.toggle('hid', !isTripTab);
   if ($('dHistoryBox')) $('dHistoryBox').classList.toggle('hid', !isHistoryMode);
+  if (typeof updateScrollBtn === 'function') setTimeout(updateScrollBtn, 60);
 
   if (isHistoryMode) {
     if ($('dStage1')) $('dStage1').classList.add('hid');

@@ -11,6 +11,33 @@ let editGoodCol = null, pTimerG = null;
 let isGF = localStorage.getItem('inF') === 'true';
 const $ = id => document.getElementById(id);
 
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function scrollToBottom() {
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+}
+
+function updateScrollBtn() {
+  const downBtn = $('scrollDownBtn');
+  const upBtn = $('scrollUpBtn');
+  const midBtn = $('toggleAllBtn');
+  const distToBottom = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+  if (downBtn) downBtn.classList.toggle('hid', distToBottom < 140);
+  if (upBtn) upBtn.classList.toggle('hid', window.scrollY < 140);
+
+  if (midBtn) {
+    const isTripTab = (localStorage.getItem('activeTab') === 'trip');
+    const inHistList = (typeof isHistoryMode !== 'undefined' && isHistoryMode && selectedHistoryIdx === null);
+    const hasPeople = (typeof peopleList !== 'undefined' && peopleList.length > 0);
+    midBtn.classList.toggle('hid', !isTripTab || inHistList || !hasPeople);
+  }
+}
+
+window.addEventListener('scroll', updateScrollBtn, { passive: true });
+window.addEventListener('resize', updateScrollBtn);
+
 function parseCellData(raw) {
   if (typeof raw === 'number') return { qty: raw, loss: 0 };
   const str = String(raw || '').trim();
@@ -31,6 +58,7 @@ function switchTab(tab) {
   $('bottomBar').classList.toggle('hid', tab !== 'goods');
   $('peopleBottomBar').classList.toggle('hid', tab !== 'people');
   if (typeof updateTripBar === 'function') updateTripBar();
+  setTimeout(updateScrollBtn, 60);
 }
 
 function findActiveBlockBounds() {
@@ -81,6 +109,7 @@ function uiGoods() {
     if ($('tUnits')) $('tUnits').innerText = totalUnits;
   }
   checkReadyToSend();
+  setTimeout(updateScrollBtn, 60);
 }
 
 function finGoods() { isGF = true; localStorage.setItem('inF', 'true'); uiGoods(); }
@@ -186,6 +215,7 @@ async function loadAll() {
     renderGoods();
     if (typeof renderPeople === 'function') renderPeople();
     if (typeof renderTrip === 'function') renderTrip();
+    setTimeout(updateScrollBtn, 100);
   } catch (e) {
     $('list').innerHTML = '<div class="st">Помилка завантаження</div>';
     $('peopleList').innerHTML = '<div class="st">Помилка завантаження</div>';
