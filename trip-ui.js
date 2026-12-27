@@ -105,10 +105,10 @@ function renderTrip() {
     '</div>';
   });
 
-  const stockCard = '<div class="t-card stock-card" onmousedown="startStockPress(null)" onmouseup="cancelStockPress()" onmouseleave="cancelStockPress()" ontouchstart="startStockPress(null)" ontouchend="cancelStockPress()" ontouchmove="cancelStockPress()">' +
+  const stockCard = '<div class="t-card stock-card" onmousedown="startStockPress(null)" onmouseup="cancelStockPress()" onmouseleave="cancelStockPress()" ontouchstart="startStockPress(null)" ontouchend="cancelStockPress()" ontouchmove="moveStockPress()">' +
     '<div class="t-head">' +
       '<div class="t-head-l"><span class="t-badge">' + (peopleList.length + 1) + '</span><span class="t-title">Склад</span></div>' +
-      '<span class="sub-lbl">Утримайте для копіювання</span>' +
+      '<button class="sb" style="padding:5px 10px;font-size:12px" onclick="event.stopPropagation();askCopyStockTable(null)">Скопіювати</button>' +
     '</div>' +
     (stockGrid ? '<div class="t-grid">' + stockGrid + '</div>' : '<div class="t-lbl t-empty">На складі порожньо</div>') +
   '</div>';

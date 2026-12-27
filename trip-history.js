@@ -78,10 +78,10 @@ function renderHistoryView() {
       '</div>';
     }).join('');
 
-    stockHtml = '<div class="t-card stock-card" onmousedown="startStockPress(' + selectedHistoryIdx + ')" onmouseup="cancelStockPress()" onmouseleave="cancelStockPress()" ontouchstart="startStockPress(' + selectedHistoryIdx + ')" ontouchend="cancelStockPress()" ontouchmove="cancelStockPress()">' +
+    stockHtml = '<div class="t-card stock-card" onmousedown="startStockPress(' + selectedHistoryIdx + ')" onmouseup="cancelStockPress()" onmouseleave="cancelStockPress()" ontouchstart="startStockPress(' + selectedHistoryIdx + ')" ontouchend="cancelStockPress()" ontouchmove="moveStockPress()">' +
       '<div class="t-head">' +
         '<div class="t-head-l"><span class="t-badge">' + (t.people.length + 1) + '</span><span class="t-title">Склад</span></div>' +
-        '<span class="sub-lbl">Утримайте для копіювання</span>' +
+        '<button class="sb" style="padding:5px 10px;font-size:12px" onclick="event.stopPropagation();askCopyStockTable(' + selectedHistoryIdx + ')">Скопіювати</button>' +
       '</div>' +
       (sCells ? '<div class="t-grid">' + sCells + '</div>' : '<div class="t-lbl t-empty">На складі порожньо</div>') +
     '</div>';
