@@ -120,5 +120,11 @@ button { border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
 .mv-btn:disabled { background: #e9ecef; color: #adb5bd; cursor: not-allowed; }
 .p-chk { width: 22px; height: 22px; accent-color: #28a745; cursor: pointer; flex-shrink: 0; margin: 0; }
 
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal-card { background: #fff; border-radius: 12px; padding: 18px; max-width: 360px; width: 100%; box-shadow: 0 8px 24px rgba(0,0,0,.2); text-align: center; display: flex; flex-direction: column; gap: 14px; }
+.modal-txt { font-size: 16px; font-weight: 600; color: #1c1e21; line-height: 1.4; }
+.modal-btns { display: flex; gap: 8px; }
+
+
 
 
