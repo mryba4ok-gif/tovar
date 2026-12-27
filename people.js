@@ -88,8 +88,28 @@ function uiPeople() {
   if (typeof checkReadyToSend === 'function') checkReadyToSend();
 }
 
-function finPeople() { isPF = true; localStorage.setItem('inPF', 'true'); uiPeople(); }
-function resPeople() { if (!closedTripDate) { isPF = false; localStorage.setItem('inPF', 'false'); uiPeople(); } }
+function finPeople() {
+  isPF = true;
+  localStorage.setItem('inPF', 'true');
+  if (typeof isGF !== 'undefined') {
+    isGF = true;
+    localStorage.setItem('inF', 'true');
+    if (typeof uiGoods === 'function') uiGoods();
+  }
+  uiPeople();
+}
+
+function resPeople() {
+  if (closedTripDate) return;
+  isPF = false;
+  localStorage.setItem('inPF', 'false');
+  if (typeof isGF !== 'undefined') {
+    isGF = false;
+    localStorage.setItem('inF', 'false');
+    if (typeof uiGoods === 'function') uiGoods();
+  }
+  uiPeople();
+}
 
 function startPressP(idx, el) {
   if (isPF || closedTripDate) return;
@@ -171,7 +191,6 @@ async function movePerson(idx, dir) {
   const rIdx1 = peopleList[idx].rowIdx;
   const rIdx2 = peopleList[targetIdx].rowIdx;
 
-  // Міняємо рядки в локальній матриці
   const temp = fullMatrix[rIdx1];
   fullMatrix[rIdx1] = fullMatrix[rIdx2];
   fullMatrix[rIdx2] = temp;
@@ -179,7 +198,6 @@ async function movePerson(idx, dir) {
   renderPeople();
   if (typeof renderTrip === 'function') renderTrip();
 
-  // Відправляємо новий порядок рядків людей у Google Таблицю
   const updatedRows = peopleList.map((p, i) => {
     const rowCopy = fullMatrix[p.rowIdx].slice();
     rowCopy[0] = i + 1;

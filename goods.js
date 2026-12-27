@@ -112,8 +112,28 @@ function uiGoods() {
   setTimeout(updateScrollBtn, 60);
 }
 
-function finGoods() { isGF = true; localStorage.setItem('inF', 'true'); uiGoods(); }
-function resGoods() { if (!closedTripDate) { isGF = false; localStorage.setItem('inF', 'false'); uiGoods(); } }
+function finGoods() {
+  isGF = true;
+  localStorage.setItem('inF', 'true');
+  if (typeof isPF !== 'undefined') {
+    isPF = true;
+    localStorage.setItem('inPF', 'true');
+    if (typeof uiPeople === 'function') uiPeople();
+  }
+  uiGoods();
+}
+
+function resGoods() {
+  if (closedTripDate) return;
+  isGF = false;
+  localStorage.setItem('inF', 'false');
+  if (typeof isPF !== 'undefined') {
+    isPF = false;
+    localStorage.setItem('inPF', 'false');
+    if (typeof uiPeople === 'function') uiPeople();
+  }
+  uiGoods();
+}
 
 function startPressG(idx, el) {
   if (isGF || closedTripDate) return;
