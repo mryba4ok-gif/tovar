@@ -3,14 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Облік поїздки</title>
+  <title>CANBUS — Облік поїздки</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="trip-style.css">
 </head>
 <body>
 
-<div class="box">
-  <!-- Верхня навігація по вкладках -->
+<!-- ================= ЕКРАН АВТОРИЗАЦІЇ ================= -->
+<div id="authScreen" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">CAN<span>BUS</span></div>
+    <div class="auth-sub">Вхід у систему обліку</div>
+    <input id="authPhone" type="tel" inputmode="tel" placeholder="Номер телефону (напр. 0971234567)">
+    <input id="authPass" type="password" placeholder="Пароль">
+    <div id="authErr" class="auth-err hid"></div>
+    <button id="authLoginBtn" class="btn" onclick="loginWithPhone()">Увійти</button>
+  </div>
+</div>
+
+<!-- ================= ОСНОВНИЙ ЗАСТОСУНОК ================= -->
+<div id="mainApp" class="box hid">
+  <!-- Верхня панель користувача -->
+  <div class="user-bar">
+    <span id="userPhoneLabel" class="user-phone"></span>
+    <button class="logout-btn" onclick="logoutUser()">Вийти</button>
+  </div>
+
+  <!-- Навігація по вкладках -->
   <div class="tabs">
     <button id="tabGoods" class="tab active" onclick="switchTab('goods')">Товар</button>
     <button id="tabPeople" class="tab" onclick="switchTab('people')">Люди</button>
@@ -19,7 +38,6 @@
 
   <!-- ================= 1. ВКЛАДКА «ТОВАР» ================= -->
   <div id="goodsView">
-    <!-- Єдина форма: сітка режимів (Ростовка рівно під Нічого) + поля вводу -->
     <div id="fBox" class="f">
       <div id="modeSelector" class="mode-grid">
         <label class="m-dot">
@@ -94,7 +112,7 @@
 <button id="scrollDownBtn" class="fab-down hid" onclick="scrollToBottom()">↓</button>
 
 <!-- ================= НИЖНЯ ПАНЕЛЬ: ТОВАР ================= -->
-<div id="bottomBar" class="bar">
+<div id="bottomBar" class="bar hid">
   <div class="bi">
     <button id="finBtn" class="fin" onclick="finGoods()">Закінчити введення</button>
     <div id="tBox" class="tb hid">
@@ -135,7 +153,7 @@
       <button class="eb" onclick="openMyTrips()">Мої поїздки</button>
       <div class="ab">
         <button class="eb" onclick="resTrip()">Змінити</button>
-        <button id="dCloseBtn" class="fin sm-fin" onclick="finishTrip()">Завершити поїздку</button>
+        <button id="dCloseBtn" class="fin sm-fin" onclick="finishTrip()">Завершити</button>
       </div>
     </div>
 
@@ -143,21 +161,27 @@
     <div id="dClosedBox" class="tb hid">
       <div class="closed-lbl">Завершено:<br><b id="closedDate"></b></div>
       <div class="ab">
-        <button class="eb" onclick="openMyTrips()">Мої поїздки</button>
-        <button id="dReopenBtn" class="eb" onclick="reopenTrip()">Повернутися</button>
-        <button id="dNewBtn" class="sb" onclick="startNewTrip()">Нова поїздка</button>
+        <button class="eb" onclick="openMyTrips()">Історія</button>
+        <button id="exportBtn2" class="eb" style="background:#e7f1ff;color:#0056b3" onclick="exportToSheets()">В таблицю</button>
+        <button id="dReopenBtn" class="eb" onclick="reopenTrip()">Відкрити</button>
+        <button id="dNewBtn" class="sb" onclick="startNewTrip()">Нова</button>
       </div>
     </div>
 
     <!-- Етап 4: Перегляд архіву поїздок -->
     <div id="dHistoryBox" class="tb hid">
       <div class="tt">Архів поїздок</div>
-      <button class="sb" onclick="closeMyTrips()">Назад до поїздки</button>
+      <button class="sb" onclick="closeMyTrips()">Назад</button>
     </div>
   </div>
 </div>
 
-<!-- ================= ПІДКЛЮЧЕННЯ СКРИПТІВ ================= -->
+<!-- ================= FIREBASE SDK (COMPAT) ================= -->
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
+
+<!-- ================= СКРИПТИ ПРОЄКТУ ================= -->
 <script src="app.js"></script>
 <script src="goods.js"></script>
 <script src="people.js"></script>
@@ -167,12 +191,6 @@
 <script src="trip-copy.js"></script>
 <script src="trip-history.js"></script>
 <script src="trip-ui.js"></script>
-
-<script>
-  switchTab(localStorage.getItem('activeTab') || 'goods');
-  uiGoods();
-  loadAll();
-</script>
 
 </body>
 </html>

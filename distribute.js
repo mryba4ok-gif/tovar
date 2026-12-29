@@ -1,4 +1,3 @@
-// Допоміжна функція: розбиває загальну кількість товару на неподільні пакети (ростовки + залишок)
 function buildGoodPacks(qty, rostovka) {
   const packs = [];
   let rem = qty;
@@ -12,7 +11,7 @@ function buildGoodPacks(qty, rostovka) {
 }
 
 async function distributeAndSend() {
-  if (closedTripDate) return;
+  if (closedTripDate || !activeTripDoc) return;
   if (!goodsList.length || !peopleList.length) return alert('Перевірте наявність товарів та людей!');
 
   const activeIndices = [];
@@ -23,35 +22,20 @@ async function distributeAndSend() {
   });
 
   if (!activeIndices.length) return alert('Оберіть хоча б одну людину галочкою!');
-  if (!confirm('Сформувати розподіл товарів по обраних людях (' + activeIndices.length + ') і записати в таблицю?')) return;
+  if (!confirm('Сформувати розподіл товарів по обраних людях (' + activeIndices.length + ')?')) return;
 
   const b1 = $('sendBtn1'), b2 = $('sendBtn2');
   if (b1) { b1.disabled = true; b1.innerText = 'Розрахунок...'; }
   if (b2) { b2.disabled = true; b2.innerText = 'Розрахунок...'; }
 
   const N = activeIndices.length;
-  const colsCount = Math.max(2, ...goodsList.map(g => g.colIdx + 1));
-
-  const r1 = new Array(colsCount).fill('');
-  const r2 = new Array(colsCount).fill('');
-  const r3 = new Array(colsCount).fill('');
-  r3[1] = 'Загальна кількість';
-
-  goodsList.forEach((g, idx) => {
-    r1[g.colIdx] = idx + 1;
-    r2[g.colIdx] = g.rawName || g.name;
-    r3[g.colIdx] = g.qty;
-  });
-
-  const personRows = peopleList.map((p, idx) => {
-    const row = new Array(colsCount).fill(0);
-    row[0] = idx + 1;
-    row[1] = p.name;
-    return row;
+  const assignedMatrix = peopleList.map(() => {
+    const obj = {};
+    goodsList.forEach(g => { obj[g.id] = 0; });
+    return obj;
   });
 
   if (goodsMode === 'weight') {
-    // РЕЖИМ 1: Балансування за вагою з урахуванням цілих ростовок
     const currentWeights = new Array(N).fill(0);
     const sortedByWeight = [...goodsList].sort((a, b) => {
       const wa = (a.weight || 0) * ((a.rostovka > 1) ? a.rostovka : 1);
@@ -73,13 +57,12 @@ async function distributeAndSend() {
           if (Math.abs(currentWeights[a] - minW) < 0.0001) candidates.push(a);
         }
         const chosenActive = candidates[Math.floor(Math.random() * candidates.length)];
-        personRows[activeIndices[chosenActive]][g.colIdx] += packQty;
+        assignedMatrix[activeIndices[chosenActive]][g.id] += packQty;
         currentWeights[chosenActive] += w * packQty;
       });
     });
 
   } else if (goodsMode === 'size') {
-    // РЕЖИМ 2: Розподіл за розміром (L -> S -> M) з урахуванням цілих ростовок
     const sizeScore = { L: 3, S: 1, M: 2 };
     const sizeOrder = { L: 1, S: 2, M: 3 };
     const currentLoad = new Array(N).fill(0);
@@ -118,19 +101,17 @@ async function distributeAndSend() {
         }
 
         const chosenActive = candidates[Math.floor(Math.random() * candidates.length)];
-        personRows[activeIndices[chosenActive]][g.colIdx] += packQty;
+        assignedMatrix[activeIndices[chosenActive]][g.id] += packQty;
         currentLoad[chosenActive] += unitScore * packQty;
         if (sz === 'L') hasL[chosenActive] += packQty;
       });
     });
 
   } else {
-    // РЕЖИМ 3: Звичайний розподіл (ростовки йдуть цілком одній людині, решта — рівномірно)
     const hasAnyRostovka = goodsList.some(g => g.rostovka && g.rostovka > 1);
 
     if (hasAnyRostovka) {
       const currentTotals = new Array(N).fill(0);
-      // Спочатку роздаємо великі ростовки, потім дрібніші товари
       const sortedGoods = [...goodsList].sort((a, b) => {
         const pa = (a.rostovka > 1) ? a.rostovka : 1;
         const pb = (b.rostovka > 1) ? b.rostovka : 1;
@@ -150,13 +131,12 @@ async function distributeAndSend() {
             if (currentTotals[a] === minLoad) candidates.push(a);
           }
           const chosenActive = candidates[Math.floor(Math.random() * candidates.length)];
-          personRows[activeIndices[chosenActive]][g.colIdx] += packQty;
+          assignedMatrix[activeIndices[chosenActive]][g.id] += packQty;
           currentTotals[chosenActive] += packQty;
         });
       });
 
     } else {
-      // Класичний рівномірний розподіл без ростовок (відповідальний має пріоритет квоти)
       const totalAllItems = goodsList.reduce((acc, g) => acc + g.qty, 0);
       const baseTotal = Math.floor(totalAllItems / N);
       let extraPeople = totalAllItems % N;
@@ -185,7 +165,7 @@ async function distributeAndSend() {
 
         for (let a = 0; a < N; a++) {
           const realIdx = activeIndices[a];
-          personRows[realIdx][g.colIdx] = base;
+          assignedMatrix[realIdx][g.id] = base;
           currentTotals[a] += base;
         }
 
@@ -211,7 +191,7 @@ async function distributeAndSend() {
           const chosenActive = bestCandidates[Math.floor(Math.random() * bestCandidates.length)];
           const realChosenIdx = activeIndices[chosenActive];
 
-          personRows[realChosenIdx][g.colIdx] += 1;
+          assignedMatrix[realChosenIdx][g.id] += 1;
           currentTotals[chosenActive] += 1;
           usedForThisGood.add(chosenActive);
           rem -= 1;
@@ -220,27 +200,23 @@ async function distributeAndSend() {
     }
   }
 
-  const lossRow = new Array(colsCount).fill(0); lossRow[0] = ''; lossRow[1] = 'Втрачено';
-  const stockRow = new Array(colsCount).fill(0); stockRow[0] = ''; stockRow[1] = 'Склад';
-  goodsList.forEach(g => { stockRow[g.colIdx] = g.qty; });
-
-  const blockMatrix = [r1, r2, r3].concat(personRows).concat([lossRow, stockRow]);
+  const updatedPeople = (activeTripDoc.people || []).map((p, idx) => ({
+    ...p,
+    assigned: assignedMatrix[idx] || {},
+    losses: {}
+  }));
 
   try {
-    await fetch(URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'saveMatrix', matrix: blockMatrix, mode: goodsMode, goodsMeta: goodsList })
+    await db.collection('trips').doc(activeTripDoc.id).update({
+      people: updatedPeople,
+      isFinalized: false
     });
-    isDF = false;
     personLosses = {};
     localStorage.removeItem('tripPersonLosses');
-    localStorage.setItem('inDF', 'false');
-    localStorage.setItem('activeTab', 'trip');
-    setTimeout(() => location.reload(), 1500);
+    switchTab('trip');
   } catch (e) {
-    alert('Помилка відправки');
+    alert('Помилка збереження розподілу');
+  } finally {
     if (b1) { b1.disabled = false; b1.innerText = 'Відправити'; }
     if (b2) { b2.disabled = false; b2.innerText = 'Відправити'; }
   }

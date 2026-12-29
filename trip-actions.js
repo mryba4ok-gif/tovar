@@ -1,63 +1,42 @@
 async function finTrip() {
-  if (closedTripDate) return;
-  if (!confirm('Закінчити введення і записати фінальні дані (разом із втратами біля кожної людини, рядками «Втрачено» та «Склад») у таблицю?')) return;
+  if (closedTripDate || !activeTripDoc) return;
+  if (!confirm('Закінчити введення і зафіксувати кількість та втрати?')) return;
 
   const btn = $('dFinBtn');
   if (btn) { btn.disabled = true; btn.innerText = 'Збереження...'; }
 
-  const totalsMap = getTotalLossesMap();
-  const colsCount = Math.max(2, ...goodsList.map(g => g.colIdx + 1));
-
-  const r1 = new Array(colsCount).fill('');
-  const r2 = new Array(colsCount).fill('');
-  const r3 = new Array(colsCount).fill('');
-  r3[1] = 'Загальна кількість';
-  goodsList.forEach((g, idx) => { r1[g.colIdx] = idx + 1; r2[g.colIdx] = g.rawName || g.name; r3[g.colIdx] = g.qty; });
-
-  const personRows = peopleList.map((p, pIdx) => {
-    const row = new Array(colsCount).fill(0);
-    row[0] = pIdx + 1;
-    row[1] = p.name;
+  const updatedPeople = (activeTripDoc.people || []).map((p, pIdx) => {
+    const assigned = {};
+    const losses = {};
     goodsList.forEach(g => {
-      const qtyV = parseCellData(fullMatrix[p.rowIdx][g.colIdx]).qty;
+      const qtyV = parseCellData(fullMatrix[blockStartIdx + 3 + pIdx][g.colIdx]).qty;
       const lossV = getPersonLoss(pIdx, g.colIdx, qtyV);
-      const cellVal = lossV > 0 ? (qtyV + ' (' + lossV + ')') : qtyV;
-      row[g.colIdx] = cellVal;
-      fullMatrix[p.rowIdx][g.colIdx] = cellVal;
+      assigned[g.id] = qtyV;
+      losses[g.id] = lossV;
     });
-    return row;
+    return { ...p, assigned, losses };
   });
-
-  const lossRow = new Array(colsCount).fill(0); lossRow[0] = ''; lossRow[1] = 'Втрачено';
-  const stockRow = new Array(colsCount).fill(0); stockRow[0] = ''; stockRow[1] = 'Склад';
-
-  goodsList.forEach(g => {
-    const colLoss = Math.min(g.qty, Math.max(0, Number(totalsMap[g.colIdx]) || 0));
-    lossRow[g.colIdx] = colLoss;
-    stockRow[g.colIdx] = Math.max(0, g.qty - colLoss);
-  });
-
-  const blockMatrix = [r1, r2, r3].concat(personRows).concat([lossRow, stockRow]);
 
   try {
-    await fetch(URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'saveMatrix', matrix: blockMatrix, mode: goodsMode, goodsMeta: goodsList })
+    await db.collection('trips').doc(activeTripDoc.id).update({
+      people: updatedPeople,
+      isFinalized: true
     });
-    isDF = true;
-    localStorage.setItem('inDF', 'true');
-    renderTrip();
   } catch (e) {
     alert('Помилка збереження');
+  } finally {
     if (btn) { btn.disabled = false; btn.innerText = 'Закінчити введення'; }
   }
 }
 
+async function resTrip() {
+  if (closedTripDate || !activeTripDoc) return;
+  await db.collection('trips').doc(activeTripDoc.id).update({ isFinalized: false });
+}
+
 async function finishTrip() {
-  if (closedTripDate) return;
-  if (!confirm('Завершити поїздку? Після цього редагування стане неможливим, а в таблицю запишеться дата та час завершення.')) return;
+  if (closedTripDate || !activeTripDoc) return;
+  if (!confirm('Завершити поїздку? Після цього редагування стане неможливим.')) return;
 
   const btn = $('dCloseBtn');
   if (btn) { btn.disabled = true; btn.innerText = 'Завершення...'; }
@@ -71,62 +50,96 @@ async function finishTrip() {
   const dateStr = dd + '.' + mm + '.' + yyyy + ' ' + hh + ':' + min;
 
   try {
-    await fetch(URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'finishTrip', dateStr: dateStr })
+    await db.collection('trips').doc(activeTripDoc.id).update({
+      isFinalized: true,
+      closedDate: dateStr
     });
-    setTimeout(() => location.reload(), 1500);
   } catch (e) {
     alert('Помилка завершення поїздки');
-    if (btn) { btn.disabled = false; btn.innerText = 'Завершити поїздку'; }
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = 'Завершити'; }
   }
 }
 
 async function reopenTrip() {
-  if (!closedTripDate) return;
-  if (!confirm('Повернутися до редагування цієї поїздки? Дата завершення в таблиці буде видалена.')) return;
+  if (!closedTripDate || !activeTripDoc) return;
+  if (!confirm('Повернутися до редагування цієї поїздки?')) return;
 
   const btn = $('dReopenBtn');
   if (btn) { btn.disabled = true; btn.innerText = 'Відкриття...'; }
 
   try {
-    await fetch(URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'reopenTrip' })
+    await db.collection('trips').doc(activeTripDoc.id).update({
+      closedDate: '',
+      isFinalized: true
     });
-    localStorage.setItem('inDF', 'true');
-    setTimeout(() => location.reload(), 1500);
   } catch (e) {
     alert('Помилка повернення');
-    if (btn) { btn.disabled = false; btn.innerText = 'Повернутися'; }
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = 'Відкрити'; }
   }
 }
 
 async function startNewTrip() {
-  if (!confirm('Створити нову поїздку? Нижче через порожній рядок створиться нова таблиця.')) return;
+  if (!confirm('Створити нову поїздку? Поточна збережеться в архіві.')) return;
   const btn = $('dNewBtn');
   if (btn) { btn.disabled = true; btn.innerText = 'Створення...'; }
 
   try {
-    await fetch(URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'newTrip' })
+    await db.collection('trips').add({
+      createdAt: Date.now(),
+      goodsMode: 'none',
+      goods: [],
+      people: [],
+      isFinalized: false,
+      closedDate: ''
     });
     localStorage.removeItem('inF');
     localStorage.removeItem('inPF');
     localStorage.removeItem('inDF');
     localStorage.removeItem('tripPersonLosses');
     localStorage.removeItem('uncheckedPeople');
-    localStorage.setItem('activeTab', 'goods');
-    setTimeout(() => location.reload(), 1500);
+    if (typeof isGF !== 'undefined') isGF = false;
+    if (typeof isPF !== 'undefined') isPF = false;
+    switchTab('goods');
   } catch (e) {
     alert('Помилка створення нової поїздки');
-    if (btn) { btn.disabled = false; btn.innerText = 'Нова поїздка'; }
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = 'Нова'; }
+  }
+}
+
+// Вивантаження поточної поїздки у Google Таблицю
+async function exportToSheets() {
+  if (!activeTripDoc) return;
+  if (!confirm('Вивантажити дані цієї поїздки у Google Таблицю?')) return;
+
+  const b1 = $('exportBtn1'), b2 = $('exportBtn2');
+  if (b1) { b1.disabled = true; b1.innerText = 'Вивантаження...'; }
+  if (b2) { b2.disabled = true; b2.innerText = 'Вивантаження...'; }
+
+  const matrixToExport = buildBlockMatrixFromTrip(activeTripDoc);
+
+  try {
+    await fetch(URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'saveMatrix', matrix: matrixToExport })
+    });
+    if (activeTripDoc.closedDate) {
+      await fetch(URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'finishTrip', dateStr: activeTripDoc.closedDate })
+      });
+    }
+    alert('Дані успішно вивантажено в Google Таблицю!');
+  } catch (e) {
+    alert('Помилка вивантаження в таблицю');
+  } finally {
+    if (b1) { b1.disabled = false; b1.innerText = 'В таблицю'; }
+    if (b2) { b2.disabled = false; b2.innerText = 'В таблицю'; }
   }
 }

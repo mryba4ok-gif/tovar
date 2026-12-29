@@ -19,13 +19,16 @@ function formatRostovkaText(qty, rostovka) {
   return fullPacks + ' ' + word + ' по ' + rostovka + ' од.' + (remUnits > 0 ? ' (+' + remUnits + ' од.)' : '');
 }
 
-function setGoodsMode(mode) {
+async function setGoodsMode(mode) {
   if (isGF || closedTripDate) return;
   goodsMode = mode;
   localStorage.setItem('goodsMode', mode);
   updateModeUI();
   renderGoods();
   if (typeof renderTrip === 'function') renderTrip();
+  if (activeTripDoc) {
+    await db.collection('trips').doc(activeTripDoc.id).update({ goodsMode: mode });
+  }
 }
 
 function toggleRostovkaUI() {
@@ -163,27 +166,23 @@ function parseGoodMeta(rawName) {
 
 function parseMatrixGoods() {
   goodsList = [];
-  if (fullMatrix.length <= blockStartIdx + 2) return;
-  const rowNums = fullMatrix[blockStartIdx] || [];
-  const rowNames = fullMatrix[blockStartIdx + 1] || [];
-  const rowQtys = fullMatrix[blockStartIdx + 2] || [];
-  for (let c = 2; c < rowNames.length; c++) {
-    const rawNm = String(rowNames[c] || '').trim();
-    if (!rawNm) continue;
-    const meta = parseGoodMeta(rawNm);
+  if (!activeTripDoc || !activeTripDoc.goods) return;
+  activeTripDoc.goods.forEach((g, idx) => {
+    const meta = parseGoodMeta(g.rawName || g.name);
     goodsList.push({
-      col: c + 1,
-      colIdx: c,
-      num: rowNums[c] || (c - 1),
+      id: g.id,
+      col: idx + 3,
+      colIdx: idx + 2,
+      num: idx + 1,
       name: meta.cleanName,
       cleanName: meta.cleanName,
-      rawName: rawNm,
-      qty: Number(rowQtys[c]) || 0,
-      weight: meta.weight,
-      size: meta.size,
-      rostovka: meta.rostovka
+      rawName: g.rawName || g.name,
+      qty: Number(g.qty) || 0,
+      weight: g.weight !== undefined ? Number(g.weight) : meta.weight,
+      size: g.size || meta.size,
+      rostovka: g.rostovka !== undefined ? Number(g.rostovka) : meta.rostovka
     });
-  }
+  });
 }
 
 function renderGoods() {
@@ -215,7 +214,7 @@ function renderGoods() {
 }
 
 async function saveGood() {
-  if (isGF || closedTripDate) return;
+  if (isGF || closedTripDate || !activeTripDoc) return;
   const nm = $('nIn').value.trim(), q = $('qIn').value.trim(), b = $('aBtn');
   if (!nm || q === '') return alert('Заповніть назву та кількість!');
 
@@ -240,25 +239,60 @@ async function saveGood() {
   }
 
   b.disabled = true; b.innerText = 'Збереження...';
-  const payload = editGoodCol
-    ? { action: 'editGood', col: editGoodCol, name: fullName, qty: Number(q), mode: goodsMode, weight: weightVal, size: sizeVal, rostovka: rostVal }
-    : { action: 'addGood', name: fullName, qty: Number(q), mode: goodsMode, weight: weightVal, size: sizeVal, rostovka: rostVal };
+  const currentGoods = [...(activeTripDoc.goods || [])];
+
+  if (editGoodCol) {
+    const idx = editGoodCol - 3;
+    if (currentGoods[idx]) {
+      currentGoods[idx] = {
+        ...currentGoods[idx],
+        name: nm,
+        rawName: fullName,
+        qty: Number(q),
+        weight: weightVal,
+        size: sizeVal,
+        rostovka: rostVal
+      };
+    }
+  } else {
+    currentGoods.push({
+      id: 'g_' + Date.now(),
+      name: nm,
+      rawName: fullName,
+      qty: Number(q),
+      weight: weightVal,
+      size: sizeVal,
+      rostovka: rostVal
+    });
+  }
 
   try {
-    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    await db.collection('trips').doc(activeTripDoc.id).update({ goods: currentGoods, goodsMode: goodsMode });
     cancelEdGood();
-    setTimeout(() => location.reload(), 1500);
   } catch (e) {
     alert('Помилка збереження');
+  } finally {
     b.disabled = false;
-    b.innerText = editGoodCol ? 'Зберегти зміни' : 'Додати';
+    b.innerText = 'Додати';
   }
 }
 
 async function delGood(col, nm) {
-  if (isGF || closedTripDate || !confirm('Видалити товар «' + nm + '»?')) return;
+  if (isGF || closedTripDate || !activeTripDoc || !confirm('Видалити товар «' + nm + '»?')) return;
+  const idx = col - 3;
+  const currentGoods = [...(activeTripDoc.goods || [])];
+  const removed = currentGoods.splice(idx, 1)[0];
+  const updatedPeople = (activeTripDoc.people || []).map(p => {
+    const assigned = { ...(p.assigned || {}) };
+    const losses = { ...(p.losses || {}) };
+    if (removed) {
+      delete assigned[removed.id];
+      delete losses[removed.id];
+    }
+    return { ...p, assigned, losses };
+  });
+
   try {
-    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'deleteGood', col: col }) });
-    setTimeout(() => location.reload(), 1500);
+    await db.collection('trips').doc(activeTripDoc.id).update({ goods: currentGoods, people: updatedPeople });
   } catch (e) { alert('Помилка видалення'); }
 }
