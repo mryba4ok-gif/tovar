@@ -63,47 +63,72 @@ async function distributeAndSend() {
     });
 
   } else if (goodsMode === 'size') {
-    const sizeScore = { L: 3, S: 1, M: 2 };
-    const sizeOrder = { L: 1, S: 2, M: 3 };
-    const currentLoad = new Array(N).fill(0);
-    const hasL = new Array(N).fill(0);
+    // Строгий розподіл по категоріях L -> M -> S без пріоритету відповідального
+    const sizeOrder = { L: 1, M: 2, S: 3 };
+    const sizeScore = { L: 3, M: 2, S: 1 };
+    const countBySize = {
+      L: new Array(N).fill(0),
+      M: new Array(N).fill(0),
+      S: new Array(N).fill(0)
+    };
+    const totalVolume = new Array(N).fill(0);
+    const totalItems = new Array(N).fill(0);
 
-    const sortedBySize = [...goodsList].sort((a, b) => (sizeOrder[a.size] || 3) - (sizeOrder[b.size] || 3));
+    const sortedBySize = [...goodsList].sort((a, b) => {
+      const oa = sizeOrder[a.size || 'S'] || 3;
+      const ob = sizeOrder[b.size || 'S'] || 3;
+      if (oa !== ob) return oa - ob;
+      const pa = (a.rostovka > 1) ? a.rostovka : 1;
+      const pb = (b.rostovka > 1) ? b.rostovka : 1;
+      if (pb !== pa) return pb - pa;
+      return b.qty - a.qty;
+    });
 
     sortedBySize.forEach(g => {
-      const sz = g.size || 'S';
-      const unitScore = sizeScore[sz] || 1;
+      const sz = (g.size && countBySize[g.size]) ? g.size : 'S';
+      const volWeight = sizeScore[sz] || 1;
       const packs = buildGoodPacks(g.qty, g.rostovka);
 
       packs.forEach(packQty => {
         let candidates = [];
+        for (let a = 0; a < N; a++) candidates.push(a);
 
-        if (sz === 'S') {
-          let minLoadWithL = Infinity;
-          for (let a = 0; a < N; a++) {
-            if (hasL[a] > 0 && currentLoad[a] < minLoadWithL) minLoadWithL = currentLoad[a];
-          }
-          if (minLoadWithL < Infinity) {
-            for (let a = 0; a < N; a++) {
-              if (hasL[a] > 0 && currentLoad[a] === minLoadWithL) candidates.push(a);
-            }
-          }
-        }
+        if (sz === 'L') {
+          // 1. Рівна квота на великі речі L -> далі за найменшим об'ємом
+          const minL = Math.min(...candidates.map(a => countBySize.L[a]));
+          candidates = candidates.filter(a => countBySize.L[a] === minL);
 
-        if (!candidates.length) {
-          let minLoad = Infinity;
-          for (let a = 0; a < N; a++) {
-            if (currentLoad[a] < minLoad) minLoad = currentLoad[a];
-          }
-          for (let a = 0; a < N; a++) {
-            if (currentLoad[a] === minLoad) candidates.push(a);
-          }
+          const minVol = Math.min(...candidates.map(a => totalVolume[a]));
+          candidates = candidates.filter(a => totalVolume[a] === minVol);
+
+        } else if (sz === 'M') {
+          // 2. Рівна квота на середні M -> компенсація тим, у кого менше L -> найменший об'єм
+          const minM = Math.min(...candidates.map(a => countBySize.M[a]));
+          candidates = candidates.filter(a => countBySize.M[a] === minM);
+
+          const minL = Math.min(...candidates.map(a => countBySize.L[a]));
+          candidates = candidates.filter(a => countBySize.L[a] === minL);
+
+          const minVol = Math.min(...candidates.map(a => totalVolume[a]));
+          candidates = candidates.filter(a => totalVolume[a] === minVol);
+
+        } else {
+          // 3. Малі S вирівнюють загальний об'єм та кількість одиниць
+          const minVol = Math.min(...candidates.map(a => totalVolume[a]));
+          candidates = candidates.filter(a => totalVolume[a] === minVol);
+
+          const minS = Math.min(...candidates.map(a => countBySize.S[a]));
+          candidates = candidates.filter(a => countBySize.S[a] === minS);
+
+          const minItems = Math.min(...candidates.map(a => totalItems[a]));
+          candidates = candidates.filter(a => totalItems[a] === minItems);
         }
 
         const chosenActive = candidates[Math.floor(Math.random() * candidates.length)];
         assignedMatrix[activeIndices[chosenActive]][g.id] += packQty;
-        currentLoad[chosenActive] += unitScore * packQty;
-        if (sz === 'L') hasL[chosenActive] += packQty;
+        countBySize[sz][chosenActive] += packQty;
+        totalVolume[chosenActive] += volWeight * packQty;
+        totalItems[chosenActive] += packQty;
       });
     });
 
