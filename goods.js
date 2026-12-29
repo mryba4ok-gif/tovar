@@ -182,7 +182,10 @@ function renderGoods() {
       badges += '<span class="t-badge" style="margin-left:6px">' + g.size + '</span>';
     }
     if (g.rostovka > 1) {
-      badges += '<span class="t-badge" style="margin-left:6px;background:#fff3cd;color:#856404">рост. ' + g.rostovka + '</span>';
+      const fullPacks = Math.floor(g.qty / g.rostovka);
+      const remUnits = g.qty % g.rostovka;
+      const rostText = fullPacks + ' рост. по ' + g.rostovka + (remUnits > 0 ? ' (+' + remUnits + ')' : '');
+      badges += '<span class="t-badge" style="margin-left:6px;background:#fff3cd;color:#856404">' + rostText + '</span>';
     }
 
     return '<div class="card" onmousedown="startPressG(' + i + ',this)" onmouseup="cancelPressG()" onmouseleave="cancelPressG()" ontouchstart="startPressG(' + i + ',this)" ontouchend="cancelPressG()" ontouchmove="cancelPressG()">' +
