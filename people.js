@@ -3,6 +3,11 @@ let editPersonRow = null, pTimerP = null;
 let isPF = localStorage.getItem('inPF') === 'true';
 let uncheckedPeople = JSON.parse(localStorage.getItem('uncheckedPeople') || '{}');
 
+function capFirstPerson(str) {
+  const s = String(str || '');
+  return s.length > 0 ? (s.charAt(0).toUpperCase() + s.slice(1)) : '';
+}
+
 function isPersonChecked(name) {
   return !uncheckedPeople[String(name).trim()];
 }
@@ -23,15 +28,15 @@ function togglePersonCheck(idx) {
 function getHistoryNames() {
   const unique = new Set();
   const currentNames = new Set(peopleList.map(p => p.name.toLowerCase()));
-  if (!fullMatrix || !fullMatrix.length) return [];
-
-  for (let r = 0; r < fullMatrix.length; r++) {
-    const colA = String(fullMatrix[r][0] || '').trim();
-    const colB = String(fullMatrix[r][1] || '').trim();
-    if (!colB || colB === 'Загальна кількість' || colB === 'Втрачено' || colB === 'Склад') continue;
-    if (/^\d+$/.test(colA) && !currentNames.has(colB.toLowerCase())) {
-      unique.add(colB);
-    }
+  if (typeof allTripsDocs !== 'undefined' && Array.isArray(allTripsDocs)) {
+    allTripsDocs.forEach(t => {
+      (t.people || []).forEach(p => {
+        const nm = String(p.name || '').trim();
+        if (nm && !currentNames.has(nm.toLowerCase())) {
+          unique.add(nm);
+        }
+      });
+    });
   }
   return Array.from(unique);
 }
@@ -67,7 +72,16 @@ function pickSuggestedName(nm) {
 }
 
 if ($('pNameIn')) {
-  $('pNameIn').addEventListener('input', renderNameSuggestions);
+  $('pNameIn').addEventListener('input', function() {
+    const pos = this.selectionStart;
+    const val = this.value;
+    const capped = capFirstPerson(val);
+    if (val !== capped) {
+      this.value = capped;
+      this.setSelectionRange(pos, pos);
+    }
+    renderNameSuggestions();
+  });
   $('pNameIn').addEventListener('focus', renderNameSuggestions);
 }
 
@@ -120,7 +134,7 @@ function cancelPressP() { clearTimeout(pTimerP); }
 
 function selectPerson(idx, el) {
   const p = peopleList[idx]; if (!p) return;
-  editPersonRow = p.row;
+  editPersonRow = idx + 1;
   $('pNameIn').value = p.name;
   document.querySelectorAll('#peopleList .card').forEach(c => c.classList.remove('sel'));
   el.classList.add('sel');
@@ -145,17 +159,17 @@ function cancelEdPerson() {
 
 function parseMatrixPeople() {
   peopleList = [];
-  if (fullMatrix.length <= blockStartIdx + 3) return;
-  for (let r = blockStartIdx + 3; r <= blockEndIdx; r++) {
-    const nm = String(fullMatrix[r][1] || '').trim();
-    if (!nm || nm === 'Втрачено' || nm === 'Склад') continue;
+  if (!activeTripDoc || !activeTripDoc.people) return;
+  const baseRowIdx = blockStartIdx + 3;
+  activeTripDoc.people.forEach((p, idx) => {
     peopleList.push({
-      row: r + 1,
-      rowIdx: r,
-      num: fullMatrix[r][0] || (peopleList.length + 1),
-      name: nm
+      id: p.id,
+      row: baseRowIdx + idx + 1,
+      rowIdx: baseRowIdx + idx,
+      num: idx + 1,
+      name: p.name
     });
-  }
+  });
 }
 
 function renderPeople() {
@@ -177,7 +191,7 @@ function renderPeople() {
       '<div class="cl"><div class="num">' + (i + 1) + '.</div><div class="nm">' + p.name + respBadge + '</div></div>' +
       '<div class="cr">' +
         upBtn +
-        '<button class="del ' + h + '" onclick="event.stopPropagation();delPerson(' + p.row + ',\'' + p.name.replace(/'/g, "\\'") + '\')">✕</button>' +
+        '<button class="del ' + h + '" onclick="event.stopPropagation();delPerson(' + (i + 1) + ')">✕</button>' +
         '<input type="checkbox" class="p-chk" ' + (checked ? 'checked' : '') + ' ' + disChk + ' onclick="event.stopPropagation()" onchange="togglePersonCheck(' + i + ')">' +
       '</div>' +
     '</div>';
@@ -186,30 +200,15 @@ function renderPeople() {
 }
 
 async function makeResponsible(idx) {
-  if (isPF || closedTripDate) return;
+  if (isPF || closedTripDate || !activeTripDoc) return;
   if (idx <= 0 || idx >= peopleList.length) return;
 
-  const targetRowIdx = peopleList[idx].rowIdx;
-  const firstPersonRowIdx = peopleList[0].rowIdx;
-  const movedRow = fullMatrix.splice(targetRowIdx, 1)[0];
-  fullMatrix.splice(firstPersonRowIdx, 0, movedRow);
-
-  for (let i = 0; i < peopleList.length; i++) {
-    fullMatrix[firstPersonRowIdx + i][0] = i + 1;
-  }
-
-  renderPeople();
-  if (typeof renderTrip === 'function') renderTrip();
-
-  const updatedRows = peopleList.map((p, i) => fullMatrix[firstPersonRowIdx + i].slice());
+  const currentPeople = (activeTripDoc.people || []).slice();
+  const moved = currentPeople.splice(idx, 1)[0];
+  currentPeople.unshift(moved);
 
   try {
-    await fetch(URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'reorderPeople', rows: updatedRows })
-    });
+    await db.collection('trips').doc(activeTripDoc.id).update({ people: currentPeople });
   } catch (e) {
     alert('Помилка збереження порядку');
   }
@@ -217,28 +216,44 @@ async function makeResponsible(idx) {
 
 async function savePerson() {
   if (isPF || closedTripDate) return;
-  const nm = $('pNameIn').value.trim(), b = $('paBtn');
+  if (!activeTripDoc) return alert('База ще завантажується, зачекайте секунду');
+  const nm = capFirstPerson($('pNameIn').value.trim()), b = $('paBtn');
   if (!nm) return alert("Введіть ім'я!");
   b.disabled = true; b.innerText = 'Збереження...';
-  const payload = editPersonRow
-    ? { action: 'editPerson', row: editPersonRow, name: nm }
-    : { action: 'addPerson', name: nm };
+
+  const currentPeople = (activeTripDoc.people || []).slice();
+  if (editPersonRow) {
+    const idx = editPersonRow - 1;
+    if (currentPeople[idx]) {
+      currentPeople[idx] = Object.assign({}, currentPeople[idx], { name: nm });
+    }
+  } else {
+    currentPeople.push({
+      id: 'p_' + Date.now(),
+      name: nm,
+      assigned: {},
+      losses: {}
+    });
+  }
+
   try {
-    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    await db.collection('trips').doc(activeTripDoc.id).update({ people: currentPeople });
     cancelEdPerson();
-    setTimeout(() => location.reload(), 1500);
   } catch (e) {
-    alert('Помилка збереження');
+    alert('Помилка збереження: ' + e.message);
+  } finally {
     b.disabled = false;
     b.innerText = editPersonRow ? 'Зберегти зміни' : 'Додати';
   }
 }
 
-async function delPerson(row, nm) {
-  if (isPF || closedTripDate || !confirm('Видалити «' + nm + '»?')) return;
+async function delPerson(idxOneBased) {
+  if (isPF || closedTripDate || !activeTripDoc) return;
+  if (editPersonRow === idxOneBased) cancelEdPerson();
+  const currentPeople = (activeTripDoc.people || []).slice();
+  currentPeople.splice(idxOneBased - 1, 1);
   try {
-    await fetch(URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'deletePerson', row: row }) });
-    setTimeout(() => location.reload(), 1500);
+    await db.collection('trips').doc(activeTripDoc.id).update({ people: currentPeople });
   } catch (e) { alert('Помилка видалення'); }
 }
 

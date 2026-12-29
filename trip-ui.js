@@ -96,6 +96,7 @@ function renderTrip() {
 
     const hasLoss = pLosses.length > 0;
     const isFirst = (pIdx === 0 && !hasLoss);
+    const respBadge = (pIdx === 0) ? '<span class="resp-tag">Відповідальний</span>' : '';
     const lossBox = hasLoss ? '<div class="t-loss-box">Втрачено: ' + pLosses.join(', ') + '</div>' : '';
 
     let rightBadgeText = personSum + ' шт.';
@@ -111,7 +112,7 @@ function renderTrip() {
 
     return '<div class="t-card' + (isCollapsed ? ' collapsed' : '') + (hasLoss ? ' has-loss' : '') + (isFirst ? ' first-person' : '') + '">' +
       '<div class="t-head clickable" onclick="toggleTripCard(' + pIdx + ')">' +
-        '<div class="t-head-l"><span class="t-badge">' + p.num + '</span><span class="t-title">' + p.name + '</span></div>' +
+        '<div class="t-head-l"><span class="t-badge">' + p.num + '</span><span class="t-title">' + p.name + respBadge + '</span></div>' +
         '<div class="t-head-l"><span class="t-badge">' + rightBadgeText + '</span><span class="t-arrow">v</span></div>' +
       '</div>' +
       (gridHtml ? '<div class="t-grid">' + gridHtml + '</div>' : '<div class="t-lbl t-empty">Немає товарів</div>') +

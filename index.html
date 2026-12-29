@@ -12,7 +12,9 @@
 <!-- ================= ЕКРАН АВТОРИЗАЦІЇ ================= -->
 <div id="authScreen" class="auth-wrap">
   <div class="auth-card">
-    <div class="auth-logo">CAN<span>BUS</span></div>
+    <div class="auth-logo">
+      <img src="logo.png" alt="CANBUS">
+    </div>
     <div class="auth-sub">Вхід у систему обліку</div>
     <input id="authPhone" type="tel" inputmode="tel" placeholder="Номер телефону (напр. 0971234567)">
     <input id="authPass" type="password" placeholder="Пароль">
@@ -153,6 +155,7 @@
       <button class="eb" onclick="openMyTrips()">Мої поїздки</button>
       <div class="ab">
         <button class="eb" onclick="resTrip()">Змінити</button>
+        <button id="exportBtn1" class="eb" style="background:#e7f1ff;color:#0056b3" onclick="exportToSheets()">В таблицю</button>
         <button id="dCloseBtn" class="fin sm-fin" onclick="finishTrip()">Завершити</button>
       </div>
     </div>
@@ -177,13 +180,20 @@
 </div>
 
 <!-- ================= FIREBASE SDK (COMPAT) ================= -->
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
+<script>
+  (function() {
+    var sdkHost = ['www', 'gstatic', 'com'].join('.');
+    var base = 'https://' + sdkHost + '/firebasejs/10.14.1/';
+    ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'].forEach(function(file) {
+      document.write('<script src="' + base + file + '"><\/script>');
+    });
+  })();
+</script>
 
 <!-- ================= СКРИПТИ ПРОЄКТУ ================= -->
 <script src="app.js"></script>
-<script src="goods.js"></script>
+<script src="goods-ui.js"></script>
+<script src="goods-actions.js"></script>
 <script src="people.js"></script>
 <script src="distribute.js"></script>
 <script src="trip-actions.js"></script>
