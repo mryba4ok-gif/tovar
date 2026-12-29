@@ -30,7 +30,7 @@ function renderTrip() {
   if (remBox) {
     if (canEdit && unassignedGoods.length > 0) {
       remBox.innerHTML = '<div class="rem-title">Нерозподілено між людьми:</div>' +
-        '<div class="rem-chips">' + unassignedGoods.map(g => '<span class="rem-chip">' + g.name + ': ' + remMap[g.colIdx] + '</span>').join('') + '</div>';
+        '<div class="rem-chips">' + unassignedGoods.map(g => '<span class="rem-chip">' + g.cleanName + ': ' + remMap[g.colIdx] + '</span>').join('') + '</div>';
       remBox.classList.remove('hid');
     } else {
       remBox.classList.add('hid');
@@ -42,15 +42,22 @@ function renderTrip() {
     let gridHtml = '';
     const pLosses = [];
     let personSum = 0;
+    let personWeight = 0;
+    const sizeCounts = { L: 0, M: 0, S: 0 };
 
     goodsList.forEach(g => {
       const c = g.colIdx;
       const qty = parseCellData(fullMatrix[p.rowIdx][c]).qty;
       const rem = remMap[c] || 0;
       personSum += qty;
+      personWeight += qty * (g.weight || 0);
+      const gSize = g.size || 'S';
+      if (sizeCounts[gSize] !== undefined) {
+        sizeCounts[gSize] += qty;
+      }
 
       const lossVal = getPersonLoss(pIdx, c, qty);
-      if (lossVal > 0) pLosses.push(g.name + ' (' + lossVal + ')');
+      if (lossVal > 0) pLosses.push(g.cleanName + ' (' + lossVal + ')');
 
       const qtyCtrl = canEdit
         ? '<div class="pm-btns">' +
@@ -69,7 +76,7 @@ function renderTrip() {
         : '<span class="t-fact' + (lossVal > 0 ? ' loss' : '') + '">' + lossVal + '</span>';
 
       gridHtml += '<div class="t-cell">' +
-        '<span class="t-lbl">' + g.name + '</span>' +
+        '<span class="t-lbl">' + g.cleanName + '</span>' +
         '<div class="pm-row">' +
           '<div class="col-grp" style="margin-right:6px"><span class="sub-lbl">Кількість</span>' + qtyCtrl + '</div>' +
           '<div class="col-grp"><span class="sub-lbl">Втрати</span>' + lossCtrl + '</div>' +
@@ -81,10 +88,21 @@ function renderTrip() {
     const isFirst = (pIdx === 0 && !hasLoss);
     const lossBox = hasLoss ? '<div class="t-loss-box">Втрачено: ' + pLosses.join(', ') + '</div>' : '';
 
+    let rightBadgeText = personSum + ' шт.';
+    if (goodsMode === 'weight') {
+      rightBadgeText = Number(personWeight.toFixed(2)) + ' кг (' + personSum + ' шт.)';
+    } else if (goodsMode === 'size') {
+      const parts = [];
+      if (sizeCounts.L) parts.push(sizeCounts.L + 'L');
+      if (sizeCounts.M) parts.push(sizeCounts.M + 'M');
+      if (sizeCounts.S) parts.push(sizeCounts.S + 'S');
+      rightBadgeText = (parts.length ? parts.join(' ') : '0 шт.');
+    }
+
     return '<div class="t-card' + (isCollapsed ? ' collapsed' : '') + (hasLoss ? ' has-loss' : '') + (isFirst ? ' first-person' : '') + '">' +
       '<div class="t-head clickable" onclick="toggleTripCard(' + pIdx + ')">' +
         '<div class="t-head-l"><span class="t-badge">' + p.num + '</span><span class="t-title">' + p.name + '</span></div>' +
-        '<div class="t-head-l"><span class="t-badge">' + personSum + ' шт.</span><span class="t-arrow">v</span></div>' +
+        '<div class="t-head-l"><span class="t-badge">' + rightBadgeText + '</span><span class="t-arrow">v</span></div>' +
       '</div>' +
       (gridHtml ? '<div class="t-grid">' + gridHtml + '</div>' : '<div class="t-lbl t-empty">Немає товарів</div>') +
       lossBox +
@@ -97,7 +115,7 @@ function renderTrip() {
     const stockCnt = Math.max(0, g.qty - lossCnt);
 
     stockGrid += '<div class="t-cell">' +
-      '<span class="t-lbl">' + g.name + '</span>' +
+      '<span class="t-lbl">' + g.cleanName + '</span>' +
       '<div class="pm-row">' +
         '<div class="col-grp" style="margin-right:10px"><span class="sub-lbl">Мінус</span><span class="t-fact' + (lossCnt > 0 ? ' loss' : '') + '">' + lossCnt + '</span></div>' +
         '<div class="col-grp"><span class="sub-lbl">Залишок</span><span class="t-fact">' + stockCnt + '</span></div>' +

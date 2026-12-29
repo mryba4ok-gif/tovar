@@ -169,12 +169,14 @@ function renderPeople() {
     const isFirst = (i === 0);
     const cardCls = 'card' + (isFirst ? ' resp-person' : '') + (!checked ? ' unchecked-person' : '');
     const respBadge = isFirst ? '<span class="resp-tag">Відповідальний</span>' : '';
+    const upBtn = !isFirst
+      ? '<button class="mv-btn ' + h + '" title="Зробити відповідальним" onclick="event.stopPropagation();makeResponsible(' + i + ')">↑</button>'
+      : '';
 
     return '<div class="' + cardCls + '" onmousedown="startPressP(' + i + ',this)" onmouseup="cancelPressP()" onmouseleave="cancelPressP()" ontouchstart="startPressP(' + i + ',this)" ontouchend="cancelPressP()" ontouchmove="cancelPressP()">' +
       '<div class="cl"><div class="num">' + (i + 1) + '.</div><div class="nm">' + p.name + respBadge + '</div></div>' +
       '<div class="cr">' +
-        '<button class="mv-btn ' + h + '" onclick="event.stopPropagation();movePerson(' + i + ',-1)"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
-        '<button class="mv-btn ' + h + '" onclick="event.stopPropagation();movePerson(' + i + ',1)"' + (i === peopleList.length - 1 ? ' disabled' : '') + '>↓</button>' +
+        upBtn +
         '<button class="del ' + h + '" onclick="event.stopPropagation();delPerson(' + p.row + ',\'' + p.name.replace(/'/g, "\\'") + '\')">✕</button>' +
         '<input type="checkbox" class="p-chk" ' + (checked ? 'checked' : '') + ' ' + disChk + ' onclick="event.stopPropagation()" onchange="togglePersonCheck(' + i + ')">' +
       '</div>' +
@@ -183,26 +185,23 @@ function renderPeople() {
   uiPeople();
 }
 
-async function movePerson(idx, dir) {
+async function makeResponsible(idx) {
   if (isPF || closedTripDate) return;
-  const targetIdx = idx + dir;
-  if (targetIdx < 0 || targetIdx >= peopleList.length) return;
+  if (idx <= 0 || idx >= peopleList.length) return;
 
-  const rIdx1 = peopleList[idx].rowIdx;
-  const rIdx2 = peopleList[targetIdx].rowIdx;
+  const targetRowIdx = peopleList[idx].rowIdx;
+  const firstPersonRowIdx = peopleList[0].rowIdx;
+  const movedRow = fullMatrix.splice(targetRowIdx, 1)[0];
+  fullMatrix.splice(firstPersonRowIdx, 0, movedRow);
 
-  const temp = fullMatrix[rIdx1];
-  fullMatrix[rIdx1] = fullMatrix[rIdx2];
-  fullMatrix[rIdx2] = temp;
+  for (let i = 0; i < peopleList.length; i++) {
+    fullMatrix[firstPersonRowIdx + i][0] = i + 1;
+  }
 
   renderPeople();
   if (typeof renderTrip === 'function') renderTrip();
 
-  const updatedRows = peopleList.map((p, i) => {
-    const rowCopy = fullMatrix[p.rowIdx].slice();
-    rowCopy[0] = i + 1;
-    return rowCopy;
-  });
+  const updatedRows = peopleList.map((p, i) => fullMatrix[firstPersonRowIdx + i].slice());
 
   try {
     await fetch(URL, {

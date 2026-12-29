@@ -2,61 +2,103 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Облік поїздки</title>
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="trip-style.css">
 </head>
 <body>
 
 <div class="box">
+  <!-- Верхня навігація по вкладках -->
   <div class="tabs">
     <button id="tabGoods" class="tab active" onclick="switchTab('goods')">Товар</button>
     <button id="tabPeople" class="tab" onclick="switchTab('people')">Люди</button>
     <button id="tabTrip" class="tab" onclick="switchTab('trip')">Поїздка</button>
   </div>
 
+  <!-- ================= 1. ВКЛАДКА «ТОВАР» ================= -->
   <div id="goodsView">
+    <!-- Єдина форма: сітка режимів (Ростовка рівно під Нічого) + поля вводу -->
     <div id="fBox" class="f">
-      <div class="r">
-        <input id="nIn" placeholder="Найменування (напр. Конфети (шт.))">
-        <input type="number" id="qIn" min="0" inputmode="numeric" placeholder="Кількість">
+      <div id="modeSelector" class="mode-grid">
+        <label class="m-dot">
+          <input type="radio" name="goodsModeRadio" id="radioNone" value="none" checked onchange="setGoodsMode('none')">
+          <span>Нічого</span>
+        </label>
+        <label class="m-dot">
+          <input type="radio" name="goodsModeRadio" id="radioWeight" value="weight" onchange="setGoodsMode('weight')">
+          <span>Вага</span>
+        </label>
+        <label class="m-dot">
+          <input type="radio" name="goodsModeRadio" id="radioSize" value="size" onchange="setGoodsMode('size')">
+          <span>Розмір</span>
+        </label>
+
+        <label class="m-dot rost-cell">
+          <input type="checkbox" id="rostChk" onchange="toggleRostovkaUI()">
+          <span>Ростовка</span>
+        </label>
+        <div class="rost-input-cell">
+          <input type="number" id="rostIn" min="2" inputmode="numeric" placeholder="Од. в ростовці" class="hid">
+        </div>
       </div>
+
+      <div class="r">
+        <input id="nIn" type="text" placeholder="Назва товару">
+        <input id="wIn" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Вага" class="hid">
+        <select id="sIn" class="hid">
+          <option value="S" selected>S</option>
+          <option value="M">M</option>
+          <option value="L">L</option>
+        </select>
+        <input id="qIn" type="number" inputmode="numeric" placeholder="К-сть">
+      </div>
+
       <div class="fb">
         <button id="aBtn" class="btn" onclick="saveGood()">Додати</button>
         <button id="cBtn" class="cbtn hid" onclick="cancelEdGood()">Скасувати</button>
       </div>
     </div>
-    <div id="list" class="list"><div class="st">Завантаження...</div></div>
+
+    <div id="list" class="list">Завантаження...</div>
   </div>
 
+  <!-- ================= 2. ВКЛАДКА «ЛЮДИ» ================= -->
   <div id="peopleView" class="hid">
     <div id="pfBox" class="f">
-      <input id="pNameIn" placeholder="Ім'я учасника" autocomplete="off">
+      <div class="r">
+        <input id="pNameIn" type="text" placeholder="Ім'я учасника">
+      </div>
       <div id="pSuggestions" class="sug-box hid"></div>
       <div class="fb">
         <button id="paBtn" class="btn" onclick="savePerson()">Додати</button>
         <button id="pcBtn" class="cbtn hid" onclick="cancelEdPerson()">Скасувати</button>
       </div>
     </div>
-    <div id="peopleList" class="list"><div class="st">Завантаження...</div></div>
+
+    <div id="peopleList" class="list">Завантаження...</div>
   </div>
 
+  <!-- ================= 3. ВКЛАДКА «ПОЇЗДКА» ================= -->
   <div id="tripView" class="hid">
     <div id="tripRemBox" class="rem-box hid"></div>
-    <div id="tripList" class="list"><div class="st">Завантаження...</div></div>
+    <div id="tripList" class="list">Завантаження...</div>
     <div id="historyView" class="hid"></div>
   </div>
 </div>
 
-<button id="scrollUpBtn" class="fab-up hid" onclick="scrollToTop()" title="Вгору">↑</button>
-<button id="toggleAllBtn" class="fab-mid hid" onclick="toggleAllPeopleCards()" title="Згорнути / Розгорнути всі імена">−/+</button>
-<button id="scrollDownBtn" class="fab-down hid" onclick="scrollToBottom()" title="Вниз до складу">↓</button>
+<!-- Плаваючі кнопки прокрутки та згортання карток -->
+<button id="scrollUpBtn" class="fab-up hid" onclick="scrollToTop()">↑</button>
+<button id="toggleAllBtn" class="fab-mid hid" onclick="toggleAllPeopleCards()">−/+</button>
+<button id="scrollDownBtn" class="fab-down hid" onclick="scrollToBottom()">↓</button>
 
+<!-- ================= НИЖНЯ ПАНЕЛЬ: ТОВАР ================= -->
 <div id="bottomBar" class="bar">
   <div class="bi">
     <button id="finBtn" class="fin" onclick="finGoods()">Закінчити введення</button>
     <div id="tBox" class="tb hid">
-      <div><span class="tt">Всього одиниць:</span><span id="tUnits" class="ts">0</span></div>
+      <div class="tt">Позицій: <span id="tSum" class="ts">0</span> <span style="font-size:12px;color:#666;font-weight:500">(од: <span id="tUnits">0</span>)</span></div>
       <div class="ab">
         <button id="gEditBtn" class="eb" onclick="resGoods()">Змінити</button>
         <button id="sendBtn1" class="sb hid" onclick="distributeAndSend()">Відправити</button>
@@ -65,11 +107,12 @@
   </div>
 </div>
 
+<!-- ================= НИЖНЯ ПАНЕЛЬ: ЛЮДИ ================= -->
 <div id="peopleBottomBar" class="bar hid">
   <div class="bi">
     <button id="pFinBtn" class="fin" onclick="finPeople()">Закінчити введення</button>
     <div id="ppBox" class="tb hid">
-      <div><span class="tt">Всього людей:</span><span id="ppSum" class="ts">0</span></div>
+      <div class="tt">Всього людей: <span id="ppSum" class="ts">0</span></div>
       <div class="ab">
         <button id="pEditBtn" class="eb" onclick="resPeople()">Змінити</button>
         <button id="sendBtn2" class="sb hid" onclick="distributeAndSend()">Відправити</button>
@@ -78,40 +121,58 @@
   </div>
 </div>
 
+<!-- ================= НИЖНЯ ПАНЕЛЬ: ПОЇЗДКА ================= -->
 <div id="tripDistBar" class="bar hid">
   <div class="bi">
-    <div id="dStage1" class="ab">
+    <!-- Етап 1: Активне редагування кількості та втрат -->
+    <div id="dStage1" class="tb">
       <button class="eb" onclick="openMyTrips()">Мої поїздки</button>
-      <button id="dFinBtn" class="fin" style="flex:1" onclick="finTrip()">Закінчити введення</button>
+      <button id="dFinBtn" class="fin sm-fin" onclick="finTrip()">Закінчити введення</button>
     </div>
+
+    <!-- Етап 2: Дані збережено, готова до завершення -->
     <div id="dDoneBox" class="tb hid">
       <button class="eb" onclick="openMyTrips()">Мої поїздки</button>
       <div class="ab">
         <button class="eb" onclick="resTrip()">Змінити</button>
-        <button id="dCloseBtn" class="sb" onclick="finishTrip()">Завершити поїздку</button>
+        <button id="dCloseBtn" class="fin sm-fin" onclick="finishTrip()">Завершити поїздку</button>
       </div>
     </div>
+
+    <!-- Етап 3: Поїздка завершена -->
     <div id="dClosedBox" class="tb hid">
-      <div><span class="tt closed-lbl">Завершено:<br><span id="closedDate"></span></span></div>
+      <div class="closed-lbl">Завершено:<br><b id="closedDate"></b></div>
       <div class="ab">
         <button class="eb" onclick="openMyTrips()">Мої поїздки</button>
         <button id="dReopenBtn" class="eb" onclick="reopenTrip()">Повернутися</button>
-        <button id="dNewBtn" class="fin sm-fin" onclick="startNewTrip()">Нова поїздка</button>
+        <button id="dNewBtn" class="sb" onclick="startNewTrip()">Нова поїздка</button>
       </div>
     </div>
+
+    <!-- Етап 4: Перегляд архіву поїздок -->
     <div id="dHistoryBox" class="tb hid">
-      <div><span class="tt">Архів поїздок</span></div>
+      <div class="tt">Архів поїздок</div>
       <button class="sb" onclick="closeMyTrips()">Назад до поїздки</button>
     </div>
   </div>
 </div>
 
-<script src="goods.js?v=6"></script>
-<script src="people.js?v=6"></script>
-<script src="trip-calc.js?v=6"></script>
-<script src="trip-copy.js?v=6"></script>
-<script src="trip-actions.js?v=6"></script>
-<script src="trip-ui.js?v=6"></script>
-<script src="trip-history.js?v=6"></script>
+<!-- ================= ПІДКЛЮЧЕННЯ СКРИПТІВ ================= -->
+<script src="app.js"></script>
+<script src="goods.js"></script>
+<script src="people.js"></script>
+<script src="distribute.js"></script>
+<script src="trip-actions.js"></script>
+<script src="trip-calc.js"></script>
+<script src="trip-copy.js"></script>
+<script src="trip-history.js"></script>
+<script src="trip-ui.js"></script>
+
+<script>
+  switchTab(localStorage.getItem('activeTab') || 'goods');
+  uiGoods();
+  loadAll();
+</script>
+
 </body>
 </html>
