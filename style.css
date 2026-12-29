@@ -21,10 +21,10 @@ body { margin: 0; padding: 12px 12px 85px; background: #f4f5f7; color: #1c1e21; 
 
 input, select { padding: 10px 8px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; width: 100%; outline: none; background: #fff; }
 input:focus, select:focus { border-color: #007bff; }
-#nIn { flex: 2.2; min-width: 0; }
-#wIn { flex: 1; min-width: 64px; }
-#sIn { flex: 0.9; min-width: 58px; }
-#qIn { flex: 1; min-width: 64px; }
+#nIn { flex: 2.1; min-width: 0; }
+#wIn { flex: 1; min-width: 62px; }
+#sIn { flex: 0.85; min-width: 56px; }
+#qIn { flex: 1.15; min-width: 78px; }
 
 .fb { display: flex; gap: 8px; }
 button { border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }

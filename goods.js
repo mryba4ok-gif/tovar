@@ -184,13 +184,13 @@ function renderGoods() {
     if (g.rostovka > 1) {
       const fullPacks = Math.floor(g.qty / g.rostovka);
       const remUnits = g.qty % g.rostovka;
-      const rostText = fullPacks + ' рост. по ' + g.rostovka + (remUnits > 0 ? ' (+' + remUnits + ')' : '');
+      const rostText = fullPacks + ' рост. по ' + g.rostovka + ' од.' + (remUnits > 0 ? ' (+' + remUnits + ' од.)' : '');
       badges += '<span class="t-badge" style="margin-left:6px;background:#fff3cd;color:#856404">' + rostText + '</span>';
     }
 
     return '<div class="card" onmousedown="startPressG(' + i + ',this)" onmouseup="cancelPressG()" onmouseleave="cancelPressG()" ontouchstart="startPressG(' + i + ',this)" ontouchend="cancelPressG()" ontouchmove="cancelPressG()">' +
       '<div class="cl"><div class="num">' + g.num + '.</div><div class="nm">' + g.cleanName + badges + '</div></div>' +
-      '<div class="cr"><div class="qty">' + g.qty + ' шт</div><button class="del ' + h + '" onclick="delGood(' + g.col + ',\'' + g.cleanName.replace(/'/g, "\\'") + '\')">✕</button></div>' +
+      '<div class="cr"><div class="qty">' + g.qty + ' од.</div><button class="del ' + h + '" onclick="delGood(' + g.col + ',\'' + g.cleanName.replace(/'/g, "\\'") + '\')">✕</button></div>' +
     '</div>';
   }).join('');
   uiGoods();

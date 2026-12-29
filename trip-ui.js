@@ -64,7 +64,7 @@ function renderTrip() {
         const fullPacks = Math.floor(qty / g.rostovka);
         const remUnits = qty % g.rostovka;
         const rostText = fullPacks > 0
-          ? (fullPacks + ' рост. по ' + g.rostovka + (remUnits > 0 ? ' (+' + remUnits + ')' : ''))
+          ? (fullPacks + ' рост. по ' + g.rostovka + ' од.' + (remUnits > 0 ? ' (+' + remUnits + ' од.)' : ''))
           : ('+' + remUnits + ' од.');
         rostBadge = '<span class="t-badge" style="margin-left:6px;background:#fff3cd;color:#856404;font-size:11px;padding:2px 6px">' + rostText + '</span>';
       }
