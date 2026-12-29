@@ -3,6 +3,22 @@ let editGoodCol = null, pTimerG = null;
 let isGF = localStorage.getItem('inF') === 'true';
 let goodsMode = localStorage.getItem('goodsMode') || 'none';
 
+function formatRostovkaText(qty, rostovka) {
+  const fullPacks = Math.floor(qty / rostovka);
+  const remUnits = qty % rostovka;
+  if (fullPacks <= 0) {
+    return remUnits > 0 ? ('+' + remUnits + ' од.') : '';
+  }
+  const mod100 = fullPacks % 100;
+  const mod10 = fullPacks % 10;
+  let word = 'ростовок';
+  if (mod100 < 11 || mod100 > 14) {
+    if (mod10 === 1) word = 'ростовка';
+    else if (mod10 >= 2 && mod10 <= 4) word = 'ростовки';
+  }
+  return fullPacks + ' ' + word + ' по ' + rostovka + ' од.' + (remUnits > 0 ? ' (+' + remUnits + ' од.)' : '');
+}
+
 function setGoodsMode(mode) {
   if (isGF || closedTripDate) return;
   goodsMode = mode;
@@ -175,21 +191,23 @@ function renderGoods() {
   if (!goodsList.length) { $('list').innerHTML = '<div class="st">Немає товарів</div>'; uiGoods(); return; }
   const h = (isGF || closedTripDate) ? 'hid' : '';
   $('list').innerHTML = goodsList.map((g, i) => {
-    let badges = '';
+    let inlineBadge = '';
     if (goodsMode === 'weight' && g.weight > 0) {
-      badges += '<span class="t-badge" style="margin-left:6px">' + g.weight + ' кг</span>';
+      inlineBadge = '<span class="t-badge" style="margin-left:6px">' + g.weight + ' кг</span>';
     } else if (goodsMode === 'size') {
-      badges += '<span class="t-badge" style="margin-left:6px">' + g.size + '</span>';
+      inlineBadge = '<span class="t-badge" style="margin-left:6px">' + g.size + '</span>';
     }
+
+    let rostLine = '';
     if (g.rostovka > 1) {
-      const fullPacks = Math.floor(g.qty / g.rostovka);
-      const remUnits = g.qty % g.rostovka;
-      const rostText = fullPacks + ' рост. по ' + g.rostovka + ' од.' + (remUnits > 0 ? ' (+' + remUnits + ' од.)' : '');
-      badges += '<span class="t-badge" style="margin-left:6px;background:#fff3cd;color:#856404">' + rostText + '</span>';
+      const rostText = formatRostovkaText(g.qty, g.rostovka);
+      if (rostText) {
+        rostLine = '<div style="margin-top:4px"><span class="t-badge" style="background:#fff3cd;color:#856404">' + rostText + '</span></div>';
+      }
     }
 
     return '<div class="card" onmousedown="startPressG(' + i + ',this)" onmouseup="cancelPressG()" onmouseleave="cancelPressG()" ontouchstart="startPressG(' + i + ',this)" ontouchend="cancelPressG()" ontouchmove="cancelPressG()">' +
-      '<div class="cl"><div class="num">' + g.num + '.</div><div class="nm">' + g.cleanName + badges + '</div></div>' +
+      '<div class="cl" style="align-items:flex-start;flex-wrap:nowrap"><div class="num" style="flex-shrink:0">' + g.num + '.</div><div class="nm" style="flex:1;min-width:0"><div>' + g.cleanName + inlineBadge + '</div>' + rostLine + '</div></div>' +
       '<div class="cr"><div class="qty">' + g.qty + ' од.</div><button class="del ' + h + '" onclick="delGood(' + g.col + ',\'' + g.cleanName.replace(/'/g, "\\'") + '\')">✕</button></div>' +
     '</div>';
   }).join('');

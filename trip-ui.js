@@ -59,14 +59,14 @@ function renderTrip() {
       const lossVal = getPersonLoss(pIdx, c, qty);
       if (lossVal > 0) pLosses.push(g.cleanName + ' (' + lossVal + ')');
 
-      let rostBadge = '';
+      let rostLine = '';
       if (g.rostovka > 1 && qty > 0) {
-        const fullPacks = Math.floor(qty / g.rostovka);
-        const remUnits = qty % g.rostovka;
-        const rostText = fullPacks > 0
-          ? (fullPacks + ' рост. по ' + g.rostovka + ' од.' + (remUnits > 0 ? ' (+' + remUnits + ' од.)' : ''))
-          : ('+' + remUnits + ' од.');
-        rostBadge = '<span class="t-badge" style="margin-left:6px;background:#fff3cd;color:#856404;font-size:11px;padding:2px 6px">' + rostText + '</span>';
+        const rostText = typeof formatRostovkaText === 'function'
+          ? formatRostovkaText(qty, g.rostovka)
+          : (Math.floor(qty / g.rostovka) + ' ростовок по ' + g.rostovka + ' од.');
+        if (rostText) {
+          rostLine = '<div style="margin-top:4px"><span class="t-badge" style="background:#fff3cd;color:#856404;font-size:11px;padding:2px 6px">' + rostText + '</span></div>';
+        }
       }
 
       const qtyCtrl = canEdit
@@ -86,7 +86,7 @@ function renderTrip() {
         : '<span class="t-fact' + (lossVal > 0 ? ' loss' : '') + '">' + lossVal + '</span>';
 
       gridHtml += '<div class="t-cell">' +
-        '<span class="t-lbl">' + g.cleanName + rostBadge + '</span>' +
+        '<div class="t-lbl" style="flex:1;min-width:0"><div>' + g.cleanName + '</div>' + rostLine + '</div>' +
         '<div class="pm-row">' +
           '<div class="col-grp" style="margin-right:6px"><span class="sub-lbl">Кількість</span>' + qtyCtrl + '</div>' +
           '<div class="col-grp"><span class="sub-lbl">Втрати</span>' + lossCtrl + '</div>' +
