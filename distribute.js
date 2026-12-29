@@ -36,30 +36,53 @@ async function distributeAndSend() {
   });
 
   if (goodsMode === 'weight') {
+    // Покращений розподіл за вагою: баланс кілограмів + вирівнювання кількості одиниць (без пріоритету відповідального)
     const currentWeights = new Array(N).fill(0);
-    const sortedByWeight = [...goodsList].sort((a, b) => {
-      const wa = (a.weight || 0) * ((a.rostovka > 1) ? a.rostovka : 1);
-      const wb = (b.weight || 0) * ((b.rostovka > 1) ? b.rostovka : 1);
-      return wb - wa;
+    const currentItems = new Array(N).fill(0);
+    const currentPacks = new Array(N).fill(0);
+
+    // Формуємо список усіх неподільних пакетів (ростовок або одиниць) і сортуємо від найважчих до найлегших
+    const allPacks = [];
+    goodsList.forEach(g => {
+      const unitW = Number(g.weight) || 0;
+      const packs = buildGoodPacks(g.qty, g.rostovka);
+      packs.forEach(packQty => {
+        allPacks.push({
+          goodId: g.id,
+          packQty: packQty,
+          packWeight: unitW * packQty
+        });
+      });
     });
 
-    sortedByWeight.forEach(g => {
-      const w = g.weight || 0;
-      const packs = buildGoodPacks(g.qty, g.rostovka);
+    allPacks.sort((a, b) => {
+      if (Math.abs(b.packWeight - a.packWeight) > 0.0001) {
+        return b.packWeight - a.packWeight;
+      }
+      return b.packQty - a.packQty;
+    });
 
-      packs.forEach(packQty => {
-        let minW = Infinity;
-        for (let a = 0; a < N; a++) {
-          if (currentWeights[a] < minW) minW = currentWeights[a];
-        }
-        const candidates = [];
-        for (let a = 0; a < N; a++) {
-          if (Math.abs(currentWeights[a] - minW) < 0.0001) candidates.push(a);
-        }
-        const chosenActive = candidates[Math.floor(Math.random() * candidates.length)];
-        assignedMatrix[activeIndices[chosenActive]][g.id] += packQty;
-        currentWeights[chosenActive] += w * packQty;
-      });
+    allPacks.forEach(pk => {
+      let candidates = [];
+      for (let a = 0; a < N; a++) candidates.push(a);
+
+      // 1. Обираємо учасників із найменшою набраною вагою (кг)
+      const minW = Math.min(...candidates.map(a => currentWeights[a]));
+      candidates = candidates.filter(a => Math.abs(currentWeights[a] - minW) < 0.0001);
+
+      // 2. При рівній вазі (або для товарів 0 кг) обираємо того, у кого менше пакетів у руках
+      const minP = Math.min(...candidates.map(a => currentPacks[a]));
+      candidates = candidates.filter(a => currentPacks[a] === minP);
+
+      // 3. Далі — того, у кого менше загальних одиниць товару
+      const minI = Math.min(...candidates.map(a => currentItems[a]));
+      candidates = candidates.filter(a => currentItems[a] === minI);
+
+      const chosenActive = candidates[Math.floor(Math.random() * candidates.length)];
+      assignedMatrix[activeIndices[chosenActive]][pk.goodId] += pk.packQty;
+      currentWeights[chosenActive] += pk.packWeight;
+      currentPacks[chosenActive] += 1;
+      currentItems[chosenActive] += pk.packQty;
     });
 
   } else if (goodsMode === 'size') {
@@ -94,7 +117,6 @@ async function distributeAndSend() {
         for (let a = 0; a < N; a++) candidates.push(a);
 
         if (sz === 'L') {
-          // 1. Рівна квота на великі речі L -> далі за найменшим об'ємом
           const minL = Math.min(...candidates.map(a => countBySize.L[a]));
           candidates = candidates.filter(a => countBySize.L[a] === minL);
 
@@ -102,7 +124,6 @@ async function distributeAndSend() {
           candidates = candidates.filter(a => totalVolume[a] === minVol);
 
         } else if (sz === 'M') {
-          // 2. Рівна квота на середні M -> компенсація тим, у кого менше L -> найменший об'єм
           const minM = Math.min(...candidates.map(a => countBySize.M[a]));
           candidates = candidates.filter(a => countBySize.M[a] === minM);
 
@@ -113,7 +134,6 @@ async function distributeAndSend() {
           candidates = candidates.filter(a => totalVolume[a] === minVol);
 
         } else {
-          // 3. Малі S вирівнюють загальний об'єм та кількість одиниць
           const minVol = Math.min(...candidates.map(a => totalVolume[a]));
           candidates = candidates.filter(a => totalVolume[a] === minVol);
 
