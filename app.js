@@ -91,6 +91,14 @@ function updateScrollBtn() {
   const downBtn = $('scrollDownBtn');
   const upBtn = $('scrollUpBtn');
   const midBtn = $('toggleAllBtn');
+
+  if (!auth || !auth.currentUser) {
+    if (downBtn) downBtn.classList.add('hid');
+    if (upBtn) upBtn.classList.add('hid');
+    if (midBtn) midBtn.classList.add('hid');
+    return;
+  }
+
   const distToBottom = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
   if (downBtn) downBtn.classList.toggle('hid', distToBottom < 140);
   if (upBtn) upBtn.classList.toggle('hid', window.scrollY < 140);

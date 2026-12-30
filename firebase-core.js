@@ -14,7 +14,6 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 
-// Офлайн-кеш для миттєвого старту та роботи без інтернету
 db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
 let allTripsDocs = [];
@@ -71,6 +70,9 @@ auth.onAuthStateChanged(user => {
     $('bottomBar').classList.add('hid');
     $('peopleBottomBar').classList.add('hid');
     $('tripDistBar').classList.add('hid');
+    if ($('scrollUpBtn')) $('scrollUpBtn').classList.add('hid');
+    if ($('toggleAllBtn')) $('toggleAllBtn').classList.add('hid');
+    if ($('scrollDownBtn')) $('scrollDownBtn').classList.add('hid');
     $('authScreen').classList.remove('hid');
   }
 });
