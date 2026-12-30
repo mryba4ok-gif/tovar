@@ -1,3 +1,5 @@
+#tripList { display: flex; flex-direction: column; gap: 10px; }
+
 .rem-box { position: sticky; top: 8px; z-index: 50; background: #fff3cd; border: 1px solid #ffe69c; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 6px; }
 .rem-title { font-size: 12px; font-weight: 700; color: #856404; text-transform: uppercase; letter-spacing: .3px; }
 .rem-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -17,6 +19,12 @@
 .t-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
 .t-cell { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; background: #f8f9fa; padding: 8px 10px; border-radius: 8px; min-width: 0; }
 .t-lbl { font-size: 14px; color: #1c1e21; font-weight: 500; word-break: break-word; }
+.t-lbl-col { flex: 1; min-width: 0; }
+.t-empty { color: #6c757d; font-style: italic; padding: 4px 0; }
+
+.rost-line { margin-top: 4px; }
+.t-badge.rost-badge, .t-card .t-badge.rost-badge { background: #fff3cd; color: #856404; border: 1px solid #ffe69c; }
+.t-badge.rost-badge-sm, .t-card .t-badge.rost-badge-sm { background: #fff3cd; color: #856404; border: 1px solid #ffe69c; font-size: 11px; padding: 2px 6px; }
 
 .pm-row { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .pm-btns { display: flex; align-items: center; gap: 4px; }
@@ -30,6 +38,10 @@
 .t-card.goods-summary-card .t-head { border-bottom-color: #cfe2ff; }
 
 .col-grp { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.mr-6 { margin-right: 6px; }
+.mr-10 { margin-right: 10px; }
+.copy-sm-btn { padding: 5px 10px; font-size: 12px; }
+
 .sub-lbl { font-size: 9px; color: #6c757d; text-transform: uppercase; font-weight: 700; letter-spacing: .2px; }
 .qty-in { width: 34px; padding: 2px 1px; text-align: center; font-weight: 700; font-size: 13px; border: 1px solid #ced4da; border-radius: 5px; background: #fff; color: #1c1e21; }
 .qty-in:focus { border-color: #007bff; }
@@ -42,17 +54,17 @@
 .t-card.first-person { border: 1.5px solid #9ec5fe; background: #f0f7ff; }
 .t-card.first-person .t-head { border-bottom-color: #cfe2ff; }
 .t-card.first-person .t-title { color: #084298; }
-.t-card.first-person .t-badge { background: #0d6efd; color: #fff; }
+.t-card.first-person .t-head .t-badge { background: #0d6efd; color: #fff; }
 
 .t-card.has-loss { border: 1.5px solid #f5c2c7; background: #fff5f5; }
 .t-card.has-loss .t-head { background: #ffe5e5; margin: -12px -14px 0; padding: 10px 14px; border-radius: 9px 9px 0 0; border-bottom-color: #f5c2c7; }
 .t-card.has-loss.collapsed .t-head { border-radius: 9px; border-bottom: none; }
 .t-card.has-loss .t-title { color: #b02a37; }
-.t-card.has-loss .t-badge { background: #f8d7da; color: #842029; }
+.t-card.has-loss .t-head .t-badge { background: #f8d7da; color: #842029; }
 .t-loss-box { background: #ffe5e5; border: 1px solid #f5c2c7; color: #b02a37; padding: 7px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1.4; }
 
 .t-card.stock-card { border: 1px solid #ffe69c; background: #fffdf5; }
-.t-card.stock-card .t-badge { background: #fff3cd; color: #856404; }
+.t-card.stock-card .t-head .t-badge { background: #fff3cd; color: #856404; }
 
 .hist-item { background: #fff; padding: 14px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); display: flex; justify-content: space-between; align-items: center; cursor: pointer; margin-bottom: 8px; border-left: 4px solid #007bff; }
 .hist-item.closed { border-left-color: #28a745; }

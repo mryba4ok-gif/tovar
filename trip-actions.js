@@ -36,10 +36,10 @@ async function resTrip() {
 
 async function finishTrip() {
   if (closedTripDate || !activeTripDoc) return;
-  if (!confirm('Завершити поїздку? Після цього редагування стане неможливим.')) return;
+  if (!confirm('Закінчити поїздку? Після цього редагування стане неможливим.')) return;
 
   const btn = $('dCloseBtn');
-  if (btn) { btn.disabled = true; btn.innerText = 'Завершення...'; }
+  if (btn) { btn.disabled = true; btn.innerText = 'Збереження...'; }
 
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, '0');
@@ -55,9 +55,9 @@ async function finishTrip() {
       closedDate: dateStr
     });
   } catch (e) {
-    alert('Помилка завершення поїздки');
+    alert('Помилка закінчення поїздки');
   } finally {
-    if (btn) { btn.disabled = false; btn.innerText = 'Завершити'; }
+    if (btn) { btn.disabled = false; btn.innerText = 'Закінчити поїздку'; }
   }
 }
 

@@ -3,21 +3,8 @@ let editGoodCol = null, pTimerG = null;
 let isGF = localStorage.getItem('inF') === 'true';
 let goodsMode = localStorage.getItem('goodsMode') || 'none';
 
-function capFirst(str) {
-  const s = String(str || '');
-  return s.length > 0 ? (s.charAt(0).toUpperCase() + s.slice(1)) : '';
-}
-
-if ($('nIn')) {
-  $('nIn').addEventListener('input', function() {
-    const pos = this.selectionStart;
-    const val = this.value;
-    const capped = capFirst(val);
-    if (val !== capped) {
-      this.value = capped;
-      this.setSelectionRange(pos, pos);
-    }
-  });
+if (typeof attachAutoCap === 'function') {
+  attachAutoCap($('nIn'));
 }
 
 function formatRostovkaText(qty, rostovka) {
@@ -26,14 +13,7 @@ function formatRostovkaText(qty, rostovka) {
   if (fullPacks <= 0) {
     return remUnits > 0 ? ('+' + remUnits + ' од.') : '';
   }
-  const mod100 = fullPacks % 100;
-  const mod10 = fullPacks % 10;
-  let word = 'ростовок';
-  if (mod100 < 11 || mod100 > 14) {
-    if (mod10 === 1) word = 'ростовка';
-    else if (mod10 >= 2 && mod10 <= 4) word = 'ростовки';
-  }
-  return fullPacks + ' ' + word + ' по ' + rostovka + ' од.' + (remUnits > 0 ? ' (+' + remUnits + ' од.)' : '');
+  return fullPacks + ' рост. по ' + rostovka + ' од.' + (remUnits > 0 ? ' (+' + remUnits + ' од.)' : '');
 }
 
 async function setGoodsMode(mode) {
@@ -83,7 +63,7 @@ function uiGoods() {
     if ($('tUnits')) $('tUnits').innerText = totalUnits;
   }
   checkReadyToSend();
-  setTimeout(updateScrollBtn, 60);
+  requestAnimationFrame(updateScrollBtn);
 }
 
 function finGoods() {
@@ -218,7 +198,7 @@ function renderGoods() {
     if (g.rostovka > 1) {
       const rostText = formatRostovkaText(g.qty, g.rostovka);
       if (rostText) {
-        rostLine = '<div style="margin-top:4px"><span class="t-badge" style="background:#fff3cd;color:#856404">' + rostText + '</span></div>';
+        rostLine = '<div class="rost-line"><span class="t-badge rost-badge">' + rostText + '</span></div>';
       }
     }
 

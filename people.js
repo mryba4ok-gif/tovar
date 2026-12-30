@@ -3,11 +3,6 @@ let editPersonRow = null, pTimerP = null;
 let isPF = localStorage.getItem('inPF') === 'true';
 let uncheckedPeople = JSON.parse(localStorage.getItem('uncheckedPeople') || '{}');
 
-function capFirstPerson(str) {
-  const s = String(str || '');
-  return s.length > 0 ? (s.charAt(0).toUpperCase() + s.slice(1)) : '';
-}
-
 function isPersonChecked(name) {
   return !uncheckedPeople[String(name).trim()];
 }
@@ -30,7 +25,8 @@ function getHistoryNames() {
   const currentNames = new Set(peopleList.map(p => p.name.toLowerCase()));
   if (typeof allTripsDocs !== 'undefined' && Array.isArray(allTripsDocs)) {
     allTripsDocs.forEach(t => {
-      (t.people || []).forEach(p => {
+      const list = t.people || [];
+      list.forEach(p => {
         const nm = String(p.name || '').trim();
         if (nm && !currentNames.has(nm.toLowerCase())) {
           unique.add(nm);
@@ -71,17 +67,8 @@ function pickSuggestedName(nm) {
   savePerson();
 }
 
-if ($('pNameIn')) {
-  $('pNameIn').addEventListener('input', function() {
-    const pos = this.selectionStart;
-    const val = this.value;
-    const capped = capFirstPerson(val);
-    if (val !== capped) {
-      this.value = capped;
-      this.setSelectionRange(pos, pos);
-    }
-    renderNameSuggestions();
-  });
+if (typeof attachAutoCap === 'function' && $('pNameIn')) {
+  attachAutoCap($('pNameIn'), renderNameSuggestions);
   $('pNameIn').addEventListener('focus', renderNameSuggestions);
 }
 
@@ -217,7 +204,7 @@ async function makeResponsible(idx) {
 async function savePerson() {
   if (isPF || closedTripDate) return;
   if (!activeTripDoc) return alert('База ще завантажується, зачекайте секунду');
-  const nm = capFirstPerson($('pNameIn').value.trim()), b = $('paBtn');
+  const nm = capFirst($('pNameIn').value.trim()), b = $('paBtn');
   if (!nm) return alert("Введіть ім'я!");
   b.disabled = true; b.innerText = 'Збереження...';
 

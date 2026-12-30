@@ -65,7 +65,7 @@ function renderTrip() {
           ? formatRostovkaText(qty, g.rostovka)
           : (Math.floor(qty / g.rostovka) + ' ростовок по ' + g.rostovka + ' од.');
         if (rostText) {
-          rostLine = '<div style="margin-top:4px"><span class="t-badge" style="background:#fff3cd;color:#856404;font-size:11px;padding:2px 6px">' + rostText + '</span></div>';
+          rostLine = '<div class="rost-line"><span class="t-badge rost-badge-sm">' + rostText + '</span></div>';
         }
       }
 
@@ -86,9 +86,9 @@ function renderTrip() {
         : '<span class="t-fact' + (lossVal > 0 ? ' loss' : '') + '">' + lossVal + '</span>';
 
       gridHtml += '<div class="t-cell">' +
-        '<div class="t-lbl" style="flex:1;min-width:0"><div>' + g.cleanName + '</div>' + rostLine + '</div>' +
+        '<div class="t-lbl t-lbl-col"><div>' + g.cleanName + '</div>' + rostLine + '</div>' +
         '<div class="pm-row">' +
-          '<div class="col-grp" style="margin-right:6px"><span class="sub-lbl">Кількість</span>' + qtyCtrl + '</div>' +
+          '<div class="col-grp mr-6"><span class="sub-lbl">Кількість</span>' + qtyCtrl + '</div>' +
           '<div class="col-grp"><span class="sub-lbl">Втрати</span>' + lossCtrl + '</div>' +
         '</div>' +
       '</div>';
@@ -128,7 +128,7 @@ function renderTrip() {
     stockGrid += '<div class="t-cell">' +
       '<span class="t-lbl">' + g.cleanName + '</span>' +
       '<div class="pm-row">' +
-        '<div class="col-grp" style="margin-right:10px"><span class="sub-lbl">Мінус</span><span class="t-fact' + (lossCnt > 0 ? ' loss' : '') + '">' + lossCnt + '</span></div>' +
+        '<div class="col-grp mr-10"><span class="sub-lbl">Мінус</span><span class="t-fact' + (lossCnt > 0 ? ' loss' : '') + '">' + lossCnt + '</span></div>' +
         '<div class="col-grp"><span class="sub-lbl">Залишок</span><span class="t-fact">' + stockCnt + '</span></div>' +
       '</div>' +
     '</div>';
@@ -137,7 +137,7 @@ function renderTrip() {
   const stockCard = '<div class="t-card stock-card" onmousedown="startStockPress(null)" onmouseup="cancelStockPress()" onmouseleave="cancelStockPress()" ontouchstart="startStockPress(null)" ontouchend="cancelStockPress()" ontouchmove="moveStockPress()">' +
     '<div class="t-head">' +
       '<div class="t-head-l"><span class="t-badge">' + (peopleList.length + 1) + '</span><span class="t-title">Склад</span></div>' +
-      '<button class="sb" style="padding:5px 10px;font-size:12px" onclick="event.stopPropagation();askCopyStockTable(null)">Скопіювати</button>' +
+      '<button class="sb copy-sm-btn" onclick="event.stopPropagation();askCopyStockTable(null)">Скопіювати</button>' +
     '</div>' +
     (stockGrid ? '<div class="t-grid">' + stockGrid + '</div>' : '<div class="t-lbl t-empty">На складі порожньо</div>') +
   '</div>';
