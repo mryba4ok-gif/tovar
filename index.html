@@ -28,7 +28,12 @@
   <!-- Верхня панель користувача -->
   <div class="user-bar">
     <span id="userPhoneLabel" class="user-phone"></span>
-    <button class="logout-btn" onclick="logoutUser()">Вийти</button>
+    <div class="user-menu-wrap">
+      <button id="userMenuBtn" class="dots-btn" onclick="toggleUserMenu(event)" title="Меню">⋮</button>
+      <div id="userDropdown" class="user-dropdown hid">
+        <button class="dropdown-item" onclick="logoutUser()">Вийти</button>
+      </div>
+    </div>
   </div>
 
   <!-- Навігація по вкладках -->

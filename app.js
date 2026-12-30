@@ -5,6 +5,19 @@ let closedTripDate = '';
 
 const $ = id => document.getElementById(id);
 
+function toggleUserMenu(e) {
+  if (e) e.stopPropagation();
+  const dd = $('userDropdown');
+  if (dd) dd.classList.toggle('hid');
+}
+
+document.addEventListener('click', () => {
+  const dd = $('userDropdown');
+  if (dd && !dd.classList.contains('hid')) {
+    dd.classList.add('hid');
+  }
+});
+
 function capFirst(str) {
   const s = String(str || '');
   return s.length > 0 ? (s.charAt(0).toUpperCase() + s.slice(1)) : '';
